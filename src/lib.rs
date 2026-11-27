@@ -13,7 +13,7 @@
 //!   Decoded as L = ll/3*0.6+0.2, a = aaa/8*0.7-0.35, b = (bbb+1)/8*0.7-0.35
 //!   (note the asymmetric +1 on b; the encoder and decoder must agree on it).
 
-/// The bit layout shared with `lqip.css`. `tests/css_contract.rs` checks the
+/// The bit layout shared with `lqip-decoder.css`. `tests/css_contract.rs` checks the
 /// stylesheet against these constants.
 pub mod layout {
     /// The stored integer is the 20-bit packed value minus this offset.

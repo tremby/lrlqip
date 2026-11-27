@@ -1,15 +1,15 @@
-//! The encoder and `lqip.css` must agree on the bit layout. This parses the
+//! The encoder and `lqip-decoder.css` must agree on the bit layout. This parses the
 //! stylesheet and checks every shift, modulus, offset and base-colour formula
 //! against the constants the encoder packs with.
 
 use lrlqip::layout::*;
 
-const CSS: &str = include_str!("../lqip.css");
+const CSS: &str = include_str!("../lqip-decoder.css");
 
 /// Value of custom property `name`, e.g. "--lqip-ca", up to the closing ';'.
 fn property(name: &str) -> &'static str {
     let key = format!("{name}: ");
-    let start = CSS.find(&key).unwrap_or_else(|| panic!("{name} missing from lqip.css")) + key.len();
+    let start = CSS.find(&key).unwrap_or_else(|| panic!("{name} missing from lqip-decoder.css")) + key.len();
     let end = start + CSS[start..].find(';').unwrap();
     CSS[start..end].trim()
 }
@@ -55,7 +55,7 @@ fn base_colour_formula_matches_encoder() {
         // note the +1 on b: decoder and encoder must both have it
         format!("calc((var(--lqip-bbb) + 1) / 8 * {AB_SCALE} - {AB_OFFSET})"),
     ] {
-        assert!(css.contains(&expected), "lqip.css lacks `{expected}`");
+        assert!(css.contains(&expected), "lqip-decoder.css lacks `{expected}`");
     }
 }
 

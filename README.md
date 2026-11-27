@@ -2,7 +2,7 @@
 
 Encoder for the CSS-only LQIP scheme from
 [Minimal CSS-only blurry image placeholders](https://leanrada.com/notes/css-only-lqip/).
-It prints one integer per image; `lqip.css` turns that integer back into a blurry placeholder.
+It prints one integer per image; `lqip-decoder.css` turns that integer back into a blurry placeholder.
 
 ## Use
 
@@ -14,7 +14,7 @@ cat photo.jpg | target/release/lrlqip -
 ```
 
 ```html
-<link rel="stylesheet" href="lqip.css">
+<link rel="stylesheet" href="lqip-decoder.css">
 <img src="photo.jpg" loading="lazy" style="--lqip:-92437" width="300" height="225">
 ```
 
@@ -34,7 +34,7 @@ printed; the scheme cannot represent alpha). An alpha channel that is fully opaq
 - `ll, aaa, bbb`: base colour in Oklab. Decoded as `L = ll/3*0.6+0.2`, `a = aaa/8*0.7-0.35`,
   `b = (bbb+1)/8*0.7-0.35` (note the asymmetric `+1`).
 
-`src/lib.rs::layout` holds these constants; `tests/css_contract.rs` parses `lqip.css`
+`src/lib.rs::layout` holds these constants; `tests/css_contract.rs` parses `lqip-decoder.css`
 and fails if it disagrees.
 
 ## Fidelity to the original encoder
@@ -60,7 +60,7 @@ encoder on synthetic images generated in the test itself (no fixtures).
 
 ## Credits and licences
 
-`lqip.css` and the algorithm are from leanrada.com (code samples there are MIT, see that
+`lqip-decoder.css` and the algorithm are from leanrada.com (code samples there are MIT, see that
 repository's README). `src/quant.rs` ports `@lokesh.dhakar/quantize` (MIT). Oklab constants
 are Bjorn Ottosson's (MIT). `src/resample.rs` follows the algorithms in libvips (LGPL);
 it was written from scratch, not copied.
