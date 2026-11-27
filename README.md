@@ -69,6 +69,20 @@ It regenerates the CSS files, copies `LICENCE` and `THIRD-PARTY-NOTICES.md` in,
 and refuses to continue if any platform's binary is missing or is the wrong kind of executable.
 Set `LRLQIP_ALLOW_PARTIAL=1` to bypass the missing-binary check for local experiments only.
 
+Cross builds print some warnings that can be ignored:
+
+- Linux targets: `ignoring deprecated linker optimization setting "1"`.
+  rustc passes `-Wl,-O1`; zig's linker ignores it.
+- macOS targets: `invoking "xcrun" ... to find MacOSX.sdk failed`.
+  rustc looks for Apple's SDK, which a Linux machine doesn't have.
+  Zig links against its own libSystem stubs instead, so the link succeeds;
+  the real test is running the binary on a Mac.
+
+For the Windows target the script also generates a small `libsynchronization.a`
+(into `target/lrlqip-winlibs/`) with `zig dlltool`:
+Rust's standard library links it, and zig's bundled mingw-w64 doesn't provide it.
+It is only used with the default zigbuild tool; `--tool cargo` with a real mingw toolchain needs no help.
+
 For quick local work, `npm run build:binaries -- --host` builds only this machine's binary with plain `cargo build`.
 Binaries for other platforms can't be run on the build machine;
 before publishing, install the packed tarball on a machine of each kind and run `npx lrlqip` on an image.
