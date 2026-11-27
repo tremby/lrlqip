@@ -64,11 +64,13 @@ Known differences:
 `cargo test` runs the stylesheet contract tests and golden values produced by the original encoder
 on synthetic images generated in the test itself (no fixtures).
 
-## Credits and licences
+## Licence
 
-- `lqip-decoder.css` and the algorithm are from leanrada.com
-  (code samples there are MIT, see that repository's README).
-- `src/quant.rs` ports `@lokesh.dhakar/quantize` (MIT).
-- Oklab constants are Bjorn Ottosson's (MIT).
-- `src/resample.rs` follows the algorithms in libvips (LGPL);
-  it was written from scratch, not copied.
+MIT; see `LICENCE`.
+This project incorporates or derives from third-party work;
+the notices are in `THIRD-PARTY-NOTICES.md` and must be kept with the affected files:
+
+- `lqip-decoder.css` and the scheme: leanrada.com (MIT for code samples and algorithms).
+- `src/quant.rs`: a port of `@lokesh.dhakar/quantize` (MIT).
+- `src/color.rs`: Bjorn Ottosson's Oklab (public domain, MIT alternative).
+- `src/resample.rs`: written from scratch to reproduce libvips (LGPL) behaviour; see the notes.
