@@ -1,9 +1,10 @@
 [package]
 name = "lrlqip"
 version = "0.1.0"
-edition = "2024"
 description = "Encoder for Lean Rada's CSS-only LQIP scheme"
+authors = ["Bart Nagel <bart@tremby.net>"]
 license = "MIT"
+edition = "2024"
 
 [dependencies]
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
