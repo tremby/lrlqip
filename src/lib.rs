@@ -1,4 +1,4 @@
-//! Encoder for the CSS-only LQIP scheme (https://leanrada.com/notes/css-only-lqip/).
+//! Encoder for Lean Rada's CSS-only LQIP scheme (https://leanrada.com/notes/css-only-lqip/).
 //!
 //! The placeholder is one integer, stored as the CSS custom property `--lqip`:
 //!

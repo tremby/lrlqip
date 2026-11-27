@@ -1,7 +1,6 @@
 # lrlqip
 
-Encoder for the CSS-only LQIP scheme from
-[Minimal CSS-only blurry image placeholders](https://leanrada.com/notes/css-only-lqip/).
+Encoder for [Lean Rada's CSS-only LQIP scheme](https://leanrada.com/notes/css-only-lqip/).
 It prints one integer per image; `lqip-decoder.css` turns that integer back into a blurry placeholder.
 
 ## Use

@@ -2,7 +2,7 @@
 name = "lrlqip"
 version = "0.1.0"
 edition = "2021"
-description = "Encoder for the CSS-only LQIP scheme (a single --lqip integer per image)"
+description = "Encoder for Lean Rada's CSS-only LQIP scheme"
 
 [dependencies]
 image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
