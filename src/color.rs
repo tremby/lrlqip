@@ -10,11 +10,7 @@ pub struct Oklab {
 
 fn srgb_to_linear(c: u8) -> f64 {
 	let x = c as f64 / 255.0;
-	if x >= 0.04045 {
-		((x + 0.055) / 1.055).powf(2.4)
-	} else {
-		x / 12.92
-	}
+	if x >= 0.04045 { ((x + 0.055) / 1.055).powf(2.4) } else { x / 12.92 }
 }
 
 pub fn srgb_to_oklab(rgb: [u8; 3]) -> Oklab {

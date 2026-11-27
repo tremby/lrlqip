@@ -90,11 +90,7 @@ impl<'a> Queue<'a> {
 	}
 	fn key(&self, b: &VBox) -> i64 {
 		let c = b.count(self.histo) as i64;
-		if self.by_volume {
-			c * b.volume()
-		} else {
-			c
-		}
+		if self.by_volume { c * b.volume() } else { c }
 	}
 	fn push(&mut self, b: VBox) {
 		self.items.push(b);
@@ -142,11 +138,7 @@ fn from_pixels(pixels: &[[u8; 3]]) -> VBox {
 }
 
 fn at(a: &[i64; 33], i: i32) -> i64 {
-	if (0..33).contains(&i) {
-		a[i as usize]
-	} else {
-		0
-	}
+	if (0..33).contains(&i) { a[i as usize] } else { 0 }
 }
 
 /// Returns None when the box is empty.

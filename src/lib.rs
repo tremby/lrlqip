@@ -34,7 +34,7 @@ mod color;
 mod quant;
 mod resample;
 
-use color::{srgb_to_oklab, Oklab};
+use color::{Oklab, srgb_to_oklab};
 use image::{DynamicImage, ImageDecoder, ImageReader};
 use std::fmt;
 use std::io::Cursor;

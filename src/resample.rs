@@ -61,11 +61,7 @@ fn sinc(x: f64) -> f64 {
 }
 
 fn lanczos3(x: f64) -> f64 {
-	if (-3.0..=3.0).contains(&x) {
-		sinc(x) * sinc(x / 3.0)
-	} else {
-		0.0
-	}
+	if (-3.0..=3.0).contains(&x) { sinc(x) * sinc(x / 3.0) } else { 0.0 }
 }
 
 /// vips_reduce_make_mask, then truncated to 12-bit fixed point like libvips.
@@ -184,11 +180,7 @@ fn tables() -> &'static Tables {
 		let cbrt = (0..CBRT_N)
 			.map(|i| {
 				let y = (i as f64 / CBRT_N as f64) as f32;
-				if (y as f64) < 0.008856 {
-					7.787f32 * y + (16.0f32 / 116.0f32)
-				} else {
-					y.cbrt()
-				}
+				if (y as f64) < 0.008856 { 7.787f32 * y + (16.0f32 / 116.0f32) } else { y.cbrt() }
 			})
 			.collect();
 		Tables { v2y, y2v, cbrt }
