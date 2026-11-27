@@ -1,0 +1,66 @@
+# lqip
+
+Encoder for the CSS-only LQIP scheme from
+[Minimal CSS-only blurry image placeholders](https://leanrada.com/notes/css-only-lqip/).
+It prints one integer per image; `lqip.css` turns that integer back into a blurry placeholder.
+
+## Use
+
+```sh
+cargo build --release
+target/release/lqip photo.jpg        # prints e.g. -92437
+target/release/lqip -v photo.png     # also dumps intermediate values to stderr
+cat photo.jpg | target/release/lqip -
+```
+
+```html
+<link rel="stylesheet" href="lqip.css">
+<img src="photo.jpg" loading="lazy" style="--lqip:-92437" width="300" height="225">
+```
+
+The placeholder applies to `loading=lazy`, `preload=none`, or `.force-lqip` elements
+carrying `--lqip:` in their inline style. It needs modern CSS (`mod()`/`round()`,
+relative colour syntax, `oklab()`, `background-blend-mode`).
+
+Exit status: `0` ok, `1` error, `2` the image has transparent pixels (nothing is
+printed; the scheme cannot represent alpha). An alpha channel that is fully opaque is fine.
+
+## The encoding
+
+`value = -2^19 + c0<<18 + c1<<16 + c2<<14 + c3<<12 + c4<<10 + c5<<8 + ll<<6 + aaa<<3 + bbb`
+
+- `c0..c5`: six 2-bit cells of a 3x2 grid, row-major, each `0.5 + dL` (Oklab lightness
+  relative to the base colour), rounded to 0..3.
+- `ll, aaa, bbb`: base colour in Oklab. Decoded as `L = ll/3*0.6+0.2`, `a = aaa/8*0.7-0.35`,
+  `b = (bbb+1)/8*0.7-0.35` (note the asymmetric `+1`).
+
+`src/lib.rs::layout` holds these constants; `tests/css_contract.rs` parses `lqip.css`
+and fails if it disagrees.
+
+## Fidelity to the original encoder
+
+The pipeline follows the author's current script: dominant colour from a 4-colour MMCQ
+(every 10th pixel), then `gamma(2)` -> 3x2 Lanczos3 resize -> LAB sharpen(0.5) -> Oklab.
+The resize, shrink, sharpen and colour round-trip reproduce libvips (what sharp uses)
+byte for byte; this was checked against sharp on real and random images.
+
+Known differences:
+
+- JPEG decoding uses a different decoder from libjpeg, so about 1 JPEG in 40 can land in
+  a neighbouring bucket. The original also re-encodes JPEGs at quality 80 before choosing
+  the dominant colour; this encoder does not.
+- EXIF orientation is applied (the original ignores it).
+- Images smaller than 3 px wide or 2 px tall use nearest-pixel upscaling, not libvips's
+  bicubic.
+
+## Tests
+
+`cargo test` runs the stylesheet contract tests and golden values produced by the original
+encoder on synthetic images generated in the test itself (no fixtures).
+
+## Credits and licences
+
+`lqip.css` and the algorithm are from leanrada.com (code samples there are MIT, see that
+repository's README). `src/quant.rs` ports `@lokesh.dhakar/quantize` (MIT). Oklab constants
+are Bjorn Ottosson's (MIT). `src/resample.rs` follows the algorithms in libvips (LGPL);
+it was written from scratch, not copied.

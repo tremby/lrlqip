@@ -1,0 +1,174 @@
+//! Encoder for the CSS-only LQIP scheme (https://leanrada.com/notes/css-only-lqip/).
+//!
+//! The placeholder is one integer, stored as the CSS custom property `--lqip`:
+//!
+//! ```text
+//! value = -2^19 + (c0<<18) + (c1<<16) + (c2<<14) + (c3<<12) + (c4<<10) + (c5<<8)
+//!                + (ll<<6) + (aaa<<3) + bbb
+//! ```
+//!
+//! * c0..c5: six 2-bit brightness cells of a 3x2 grid (row-major), each the
+//!   cell's Oklab lightness relative to the base colour, as `0.5 + dL` in 0..3.
+//! * ll (2 bits), aaa, bbb (3 bits each): the base colour in Oklab, quantised.
+//!   Decoded as L = ll/3*0.6+0.2, a = aaa/8*0.7-0.35, b = (bbb+1)/8*0.7-0.35
+//!   (note the asymmetric +1 on b; the encoder and decoder must agree on it).
+
+/// The bit layout shared with `lqip.css`. `tests/css_contract.rs` checks the
+/// stylesheet against these constants.
+pub mod layout {
+    /// The stored integer is the 20-bit packed value minus this offset.
+    pub const OFFSET: i32 = 1 << 19;
+    /// Bit position of each 2-bit cell (row-major: top row left to right, then bottom row).
+    pub const CELL_SHIFTS: [u32; 6] = [18, 16, 14, 12, 10, 8];
+    pub const LL_SHIFT: u32 = 6;
+    pub const AAA_SHIFT: u32 = 3;
+    // Base colour decode: L = ll/3*L_SCALE + L_OFFSET, a = aaa/8*AB_SCALE - AB_OFFSET,
+    // b = (bbb+1)/8*AB_SCALE - AB_OFFSET
+    pub const L_SCALE: f64 = 0.6;
+    pub const L_OFFSET: f64 = 0.2;
+    pub const AB_SCALE: f64 = 0.7;
+    pub const AB_OFFSET: f64 = 0.35;
+}
+
+mod color;
+mod quant;
+mod resample;
+
+use color::{srgb_to_oklab, Oklab};
+use image::{DynamicImage, ImageDecoder, ImageReader};
+use std::fmt;
+use std::io::Cursor;
+
+#[derive(Debug)]
+pub enum Error {
+    /// The image has pixels that are not fully opaque; the scheme can't express alpha.
+    Transparent,
+    /// The palette quantiser failed (mirrors a crash in the reference implementation).
+    Quantize,
+    Decode(image::ImageError),
+}
+
+impl fmt::Display for Error {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Error::Transparent => write!(f, "image has transparent pixels; not supported"),
+            Error::Quantize => write!(f, "colour quantisation failed"),
+            Error::Decode(e) => write!(f, "cannot decode image: {e}"),
+        }
+    }
+}
+
+impl std::error::Error for Error {}
+
+impl From<image::ImageError> for Error {
+    fn from(e: image::ImageError) -> Self {
+        Error::Decode(e)
+    }
+}
+
+/// Intermediate values, for debugging and tuning.
+#[derive(Debug, Clone)]
+pub struct Details {
+    pub dominant: [u8; 3],
+    pub ll: u32,
+    pub aaa: u32,
+    pub bbb: u32,
+    /// The 3x2 cell colours (row-major) after the downscale.
+    pub cells: [[u8; 3]; 6],
+    /// The six 2-bit cell values.
+    pub q: [u32; 6],
+}
+
+#[derive(Debug, Clone)]
+pub struct Encoded {
+    pub value: i32,
+    pub details: Details,
+}
+
+fn bits_to_lab(ll: u32, aaa: u32, bbb: u32) -> Oklab {
+    Oklab {
+        l: ll as f64 / 3.0 * layout::L_SCALE + layout::L_OFFSET,
+        a: aaa as f64 / 8.0 * layout::AB_SCALE - layout::AB_OFFSET,
+        b: (bbb as f64 + 1.0) / 8.0 * layout::AB_SCALE - layout::AB_OFFSET,
+    }
+}
+
+fn scale_for_diff(x: f64, chroma: f64) -> f64 {
+    x / (1e-6 + chroma.powf(0.5))
+}
+
+/// Nearest of the 4*8*8 representable base colours: lightness plus the
+/// (chroma-normalised) direction of a/b, with a small penalty on the grey cell.
+fn find_oklab_bits(t: Oklab) -> (u32, u32, u32) {
+    let tc = t.a.hypot(t.b);
+    let (sa, sb) = (scale_for_diff(t.a, tc), scale_for_diff(t.b, tc));
+    let (mut best, mut best_d) = ((0, 0, 0), f64::INFINITY);
+    for ll in 0..4 {
+        for aaa in 0..8 {
+            for bbb in 0..8 {
+                let c = bits_to_lab(ll, aaa, bbb);
+                let gray = if aaa == 4 && bbb == 3 { 0.04 } else { 0.0 };
+                let cc = c.a.hypot(c.b);
+                let d = gray
+                    + (c.l - t.l)
+                        .hypot(scale_for_diff(c.a, cc) - sa)
+                        .hypot(scale_for_diff(c.b, cc) - sb);
+                // The reference computes Math.hypot of three terms at once;
+                // hypot(hypot(x, y), z) is the same value up to rounding.
+                if d < best_d {
+                    best_d = d;
+                    best = (ll, aaa, bbb);
+                }
+            }
+        }
+    }
+    best
+}
+
+/// Encode already-decoded, fully opaque 8-bit RGB pixels (row-major).
+pub fn encode_rgb(rgb: &[[u8; 3]], w: usize, h: usize) -> Result<Encoded, Error> {
+    assert_eq!(rgb.len(), w * h);
+
+    // Dominant colour: palette[0] of a 4-colour MMCQ over every 10th pixel.
+    let sampled: Vec<[u8; 3]> = rgb.iter().step_by(10).copied().collect();
+    let dominant = quant::first_palette_color(&sampled, 4)
+        .map_err(|_| Error::Quantize)?
+        .map(|c| c.map(|v| v as u8))
+        .ok_or(Error::Quantize)?;
+    let (ll, aaa, bbb) = find_oklab_bits(srgb_to_oklab(dominant));
+    let base = bits_to_lab(ll, aaa, bbb);
+
+    let cells = resample::thumb_3x2(rgb, w, h);
+    let mut q = [0u32; 6];
+    for (i, cell) in cells.iter().enumerate() {
+        let v = (0.5 + srgb_to_oklab(*cell).l - base.l).clamp(0.0, 1.0);
+        q[i] = (v * 3.0).round() as u32;
+    }
+
+    let cells_bits: u32 = q.iter().zip(layout::CELL_SHIFTS).map(|(v, s)| v << s).sum();
+    let packed = cells_bits + (ll << layout::LL_SHIFT) + (aaa << layout::AAA_SHIFT) + bbb;
+    Ok(Encoded {
+        value: packed as i32 - layout::OFFSET,
+        details: Details { dominant, ll, aaa, bbb, cells, q },
+    })
+}
+
+/// Encode a decoded image. Fails with `Error::Transparent` if any pixel is not fully opaque.
+pub fn encode_image(img: &DynamicImage) -> Result<Encoded, Error> {
+    if img.color().has_alpha() && img.to_rgba8().pixels().any(|p| p.0[3] != 255) {
+        return Err(Error::Transparent);
+    }
+    let rgb = img.to_rgb8();
+    let (w, h) = (rgb.width() as usize, rgb.height() as usize);
+    let pixels: Vec<[u8; 3]> = rgb.pixels().map(|p| p.0).collect();
+    encode_rgb(&pixels, w, h)
+}
+
+/// Decode (JPEG or PNG, honouring EXIF orientation) and encode.
+pub fn encode_bytes(bytes: &[u8]) -> Result<Encoded, Error> {
+    let mut decoder = ImageReader::new(Cursor::new(bytes)).with_guessed_format().map_err(image::ImageError::IoError)?.into_decoder()?;
+    let orientation = decoder.orientation()?;
+    let mut img = DynamicImage::from_decoder(decoder)?;
+    img.apply_orientation(orientation);
+    encode_image(&img)
+}
