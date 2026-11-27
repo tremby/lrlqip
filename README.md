@@ -55,24 +55,15 @@ See [`npm/README.md`](npm/README.md) for usage.
 
 ### Building and publishing
 
-Once:
-
-```sh
-cargo install cargo-zigbuild --locked
-# zig itself: https://ziglang.org/download/, or `pip install ziglang`
-rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl \
-  x86_64-apple-darwin aarch64-apple-darwin x86_64-pc-windows-gnu
-```
-
-Each release:
+From Nix:
 
 ```sh
 # bump the version in Cargo.toml and npm/package.json (prepack refuses if they differ)
+nix develop .#release
 cd npm
 npm ci
-npm run build:binaries      # all platforms into npm/vendor/; says what is missing if anything is
-npm test                    # regenerates the CSS files; the pack test uses this machine's binary
-npm pack --dry-run          # inspect the file list
+npm run build:binaries
+npm test
 npm publish
 ```
 
