@@ -5,18 +5,18 @@
  *
  *   <img src="photo.jpg" loading="lazy" style="--lqip:-92437" width="300" height="225">
  *
- * The placeholder shows only for lazy-loaded images (loading="lazy",
- * preload="none") or anything with class "force-lqip", and is painted as
- * the element's background, so it disappears behind the loaded image.
- * Needs modern CSS: mod()/round(), relative colour syntax, oklab(),
- * background-blend-mode.
+ * The placeholder shows only for lazy-loaded images
+ * (loading="lazy", preload="none") or anything with class "force-lqip",
+ * and is painted as the element's background,
+ * so it disappears behind the loaded image.
+ * Needs modern CSS: mod()/round(), relative colour syntax, oklab(), background-blend-mode.
  *
  * Source: the non-simplified stylesheet from
  *   https://leanrada.com/notes/css-only-lqip/
  *   https://github.com/Kalabasa/leanrada.com (main/site/common.css)
  * Code samples there are MIT licensed (see that repository's README).
- * Copied verbatim apart from removing the site's `@layer base` wrapper and
- * indentation. The bit layout below is what the encoder emits.
+ * Copied verbatim apart from removing the site's `@layer base` wrapper and indentation.
+ * The bit layout below is what the encoder emits.
  */
 
 /* Low quality image placeholders in pure CSS in a single element.

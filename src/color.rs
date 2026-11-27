@@ -1,5 +1,5 @@
-//! Oklab conversion (Björn Ottosson's matrices, MIT), matching the encoder
-//! this scheme was published with.
+//! Oklab conversion (Björn Ottosson's matrices, MIT),
+//! matching the encoder this scheme was published with.
 
 #[derive(Clone, Copy, Debug)]
 pub struct Oklab {

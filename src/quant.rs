@@ -1,13 +1,13 @@
 //! Modified median-cut quantisation (MMCQ), used to pick the "dominant" colour.
 //!
-//! This is a deliberate, line-for-line port of `@lokesh.dhakar/quantize` (MIT,
-//! after Nick Rabinowitz's quantize.js, itself after Leptonica), because the
-//! original encoder takes `palette[0]` from it and its quirks decide the
-//! result. Quirks kept on purpose:
-//!   * the initial box bounds use an `else if`, so the first pixel can fail to
-//!     contribute to a box's upper bound (see `from_pixels`);
-//!   * when there are no more unique colours than requested, the palette is
-//!     simply those colours in first-seen order;
+//! This is a deliberate, line-for-line port of `@lokesh.dhakar/quantize`
+//! (MIT, after Nick Rabinowitz's quantize.js, itself after Leptonica),
+//! because the original encoder takes `palette[0]` from it and its quirks decide the result.
+//! Quirks kept on purpose:
+//!   * the initial box bounds use an `else if`,
+//!     so the first pixel can fail to contribute to a box's upper bound (see `from_pixels`);
+//!   * when there are no more unique colours than requested,
+//!     the palette is simply those colours in first-seen order;
 //!   * palette order is the pop order of a stable-sorted priority queue.
 
 const SIGBITS: i32 = 5;
@@ -149,8 +149,9 @@ fn at(a: &[i64; 33], i: i32) -> i64 {
 	}
 }
 
-/// Returns None when the box is empty. The second box is None when the first
-/// is just a copy (single-pixel box). Err mirrors a TypeError in the original.
+/// Returns None when the box is empty.
+/// The second box is None when the first is just a copy (single-pixel box).
+/// Err mirrors a TypeError in the original.
 fn median_cut(h: &Histo, vb: &VBox) -> Result<Option<(VBox, Option<VBox>)>, ()> {
 	let n = vb.count(h);
 	if n == 0 {

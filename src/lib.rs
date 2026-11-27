@@ -7,14 +7,14 @@
 //!                + (ll<<6) + (aaa<<3) + bbb
 //! ```
 //!
-//! * c0..c5: six 2-bit brightness cells of a 3x2 grid (row-major), each the
-//!   cell's Oklab lightness relative to the base colour, as `0.5 + dL` in 0..3.
+//! * c0..c5: six 2-bit brightness cells of a 3x2 grid (row-major),
+//!   each the cell's Oklab lightness relative to the base colour, as `0.5 + dL` in 0..3.
 //! * ll (2 bits), aaa, bbb (3 bits each): the base colour in Oklab, quantised.
 //!   Decoded as L = ll/3*0.6+0.2, a = aaa/8*0.7-0.35, b = (bbb+1)/8*0.7-0.35
 //!   (note the asymmetric +1 on b; the encoder and decoder must agree on it).
 
-/// The bit layout shared with `lqip-decoder.css`. `tests/css_contract.rs` checks the
-/// stylesheet against these constants.
+/// The bit layout shared with `lqip-decoder.css`.
+/// `tests/css_contract.rs` checks the stylesheet against these constants.
 pub mod layout {
 	/// The stored integer is the 20-bit packed value minus this offset.
 	pub const OFFSET: i32 = 1 << 19;
@@ -97,8 +97,9 @@ fn scale_for_diff(x: f64, chroma: f64) -> f64 {
 	x / (1e-6 + chroma.powf(0.5))
 }
 
-/// Nearest of the 4*8*8 representable base colours: lightness plus the
-/// (chroma-normalised) direction of a/b, with a small penalty on the grey cell.
+/// Nearest of the 4*8*8 representable base colours:
+/// lightness plus the (chroma-normalised) direction of a/b,
+/// with a small penalty on the grey cell.
 fn find_oklab_bits(t: Oklab) -> (u32, u32, u32) {
 	let tc = t.a.hypot(t.b);
 	let (sa, sb) = (scale_for_diff(t.a, tc), scale_for_diff(t.b, tc));
@@ -164,7 +165,7 @@ pub fn encode_image(img: &DynamicImage) -> Result<Encoded, Error> {
 	encode_rgb(&pixels, w, h)
 }
 
-/// Decode (JPEG or PNG, honouring EXIF orientation) and encode.
+/// Decode (Jpeg or PNG, honouring Exif orientation) and encode.
 pub fn encode_bytes(bytes: &[u8]) -> Result<Encoded, Error> {
 	let mut decoder = ImageReader::new(Cursor::new(bytes))
 		.with_guessed_format()

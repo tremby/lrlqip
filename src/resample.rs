@@ -1,11 +1,11 @@
-//! The 3x2 downscale, reproducing what `sharp` (libvips) does for
-//! `.gamma(2).resize(3, 2, { fit: "fill" }).sharpen({ sigma: 0.5 })`.
+//! The 3x2 downscale, reproducing what `sharp` (libvips) does
+//! for `.gamma(2).resize(3, 2, { fit: "fill" }).sharpen({ sigma: 0.5 })`.
 //!
 //! The 6 output pixels decide 2-bit buckets, so only fine detail is at stake,
-//! but the lanczos support overlaps the whole 3x2 image, so the kernel shape
-//! and edge handling really do matter. Everything here follows the libvips
-//! sources (resize/reduce/shrink/sharpen/gamma) step by step, including their
-//! fixed-point rounding. sharp's order of operations is:
+//! but the lanczos support overlaps the whole 3x2 image,
+//! so the kernel shape and edge handling really do matter.
+//! Everything here follows the libvips sources (resize/reduce/shrink/sharpen/gamma) step by step,
+//! including their fixed-point rounding. sharp's order of operations is:
 //!   gamma(1/2 -> squares) -> resize -> sharpen -> gamma(2 -> square root)
 
 pub type Px = [u8; 3];
@@ -14,8 +14,9 @@ pub const OUT_H: usize = 2;
 
 // ---------------------------------------------------------------- gamma ----
 
-/// libvips `gamma`: out = 255 * (in/255)^(1/exponent), computed in f32 and
-/// truncated (libvips float->uchar casts truncate). Verified against sharp.
+/// libvips `gamma`: out = 255 * (in/255)^(1/exponent),
+/// computed in f32 and truncated (libvips float->uchar casts truncate).
+/// Verified against sharp.
 fn gamma_lut(exponent: f64) -> [u8; 256] {
 	let scale = 255f64.powf(1.0 / exponent) / 255.0;
 	let mut lut = [0u8; 256];
@@ -28,8 +29,8 @@ fn gamma_lut(exponent: f64) -> [u8; 256] {
 
 // --------------------------------------------------------------- shrink ----
 
-/// vips_shrinkh/v with `ceil`: edge-extend to a multiple of `k`, then average
-/// each block with libvips' multiply-shift (not round-to-nearest).
+/// vips_shrinkh/v with `ceil`: edge-extend to a multiple of `k`,
+/// then average each block with libvips' multiply-shift (not round-to-nearest).
 fn shrink(line: &[Px], k: usize) -> Vec<Px> {
 	let out_n = line.len().div_ceil(k);
 	let multiplier = ((1u64 << 32) / (256 * k as u64)) as u64;
@@ -77,8 +78,8 @@ fn mask(n: usize, shrink: f64, x: f64) -> Vec<i32> {
 	c.iter().map(|v| (*v * 4096.0) as i16 as i32).collect()
 }
 
-/// One axis of vips_resize: integer box shrink (reducing gap 2), then a
-/// lanczos3 reduce by the residual factor, with edge replication.
+/// One axis of vips_resize: integer box shrink (reducing gap 2),
+/// then a lanczos3 reduce by the residual factor, with edge replication.
 fn reduce_line(line: &[Px], out_n: usize) -> Vec<Px> {
 	let in_n = line.len();
 	if in_n == out_n {
@@ -146,8 +147,9 @@ fn resize(rgb: &[Px], w: usize, h: usize) -> [Px; OUT_W * OUT_H] {
 }
 
 // -------------------------------------------------------------- sharpen ----
-// libvips sharpen: sRGB -> LabS, unsharp-mask the L channel only with a
-// 3-tap integer gaussian, a clamped piecewise-linear response, back to sRGB.
+// libvips sharpen: sRGB -> LabS,
+// unsharp-mask the L channel only with a 3-tap integer gaussian,
+// a clamped piecewise-linear response, back to sRGB.
 
 const D65: [f64; 3] = [95.0470, 100.0, 108.8827];
 const CBRT_N: usize = 100_000;

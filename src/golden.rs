@@ -1,6 +1,6 @@
 //! Golden values from the original encoder (sharp + colour-thief pipeline),
-//! on synthetic images generated here (no fixtures needed). The generator
-//! must stay byte-identical to the one used to produce the expectations.
+//! on synthetic images generated here (no fixtures needed).
+//! The generator must stay byte-identical to the one used to produce the expectations.
 
 use image::{DynamicImage, ImageFormat, Rgb, RgbImage, Rgba, RgbaImage};
 use lrlqip::{encode_bytes, encode_image, encode_rgb, Error};
