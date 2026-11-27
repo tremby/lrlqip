@@ -1,0 +1,73 @@
+{
+	"name": "lrlqip",
+	"version": "0.1.0",
+	"description": "Encoder and decoder stylesheets for Lean Rada's CSS-only LQIP scheme",
+	"keywords": [
+		"lqip",
+		"placeholder",
+		"blur",
+		"image",
+		"css",
+		"sass",
+		"tailwind",
+		"tailwindcss-plugin"
+	],
+	"license": "MIT",
+	"author": "Bart Nagel <bart@tremby.net>",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/tremby/lrlqip.git",
+		"directory": "npm"
+	},
+	"homepage": "https://github.com/tremby/lrlqip#readme",
+	"bugs": "https://github.com/tremby/lrlqip/issues",
+	"bin": {
+		"lrlqip": "bin/lrlqip.js"
+	},
+	"main": "index.js",
+	"exports": {
+		".": "./index.js",
+		"./tailwind": "./tailwind.cjs",
+		"./lqip-decoder.css": "./lqip-decoder.css",
+		"./mixins": {
+			"sass": "./mixins.scss",
+			"style": "./mixins.scss",
+			"default": "./mixins.scss"
+		},
+		"./mixins.scss": "./mixins.scss",
+		"./package.json": "./package.json"
+	},
+	"files": [
+		"bin/",
+		"vendor/",
+		"index.js",
+		"tailwind.cjs",
+		"declarations.cjs",
+		"lqip-decoder.css",
+		"mixins.scss",
+		"LICENCE",
+		"THIRD-PARTY-NOTICES.md"
+	],
+	"engines": {
+		"node": ">=18"
+	},
+	"peerDependencies": {
+		"tailwindcss": ">=4"
+	},
+	"peerDependenciesMeta": {
+		"tailwindcss": {
+			"optional": true
+		}
+	},
+	"scripts": {
+		"build:css": "node scripts/build-css.mjs",
+		"build:binaries": "node scripts/build-binaries.mjs",
+		"pretest": "npm run build:css",
+		"test": "node --test \"test/*.test.mjs\"",
+		"prepack": "node scripts/prepack.mjs"
+	},
+	"devDependencies": {
+		"sass": "^1.69.0",
+		"tailwindcss": "^4.0.0"
+	}
+}
