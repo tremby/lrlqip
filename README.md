@@ -3,29 +3,47 @@
 Encoder for [Lean Rada's CSS-only LQIP scheme](https://leanrada.com/notes/css-only-lqip/).
 It prints one integer per image; `lqip-decoder.css` turns that integer back into a blurry placeholder.
 
-## Use
+## Usage
 
-```sh
-cargo build --release
-target/release/lrlqip photo.jpg        # prints e.g. -92437
-target/release/lrlqip -v photo.png     # also dumps intermediate values to stderr
-cat photo.jpg | target/release/lrlqip -
-```
-
-```html
-<link rel="stylesheet" href="lqip-decoder.css">
-<img src="photo.jpg" loading="lazy" style="--lqip:-92437" width="300" height="225">
-```
-
-The placeholder applies to `loading=lazy`, `preload=none`, or `.force-lqip` elements
-carrying `--lqip:` in their inline style.
-It needs modern CSS (`mod()`/`round()`, relative colour syntax, `oklab()`, `background-blend-mode`).
+- `lrlqip photo.jpg` encodes the image and prints the integer, for example `-92437`
+- `lrlqip -v photo.png` also dumps intermediate values to stderr
+- Images can be passed in on stdin, such as `cat photo.jpg | lrlqip -`
 
 Exit status:
 - `0` ok
 - `1` error
 - `2` the image has transparent pixels (nothing is printed; the scheme cannot represent alpha).
   An alpha channel that is fully opaque is fine.
+
+The integers output by the encoder are then used in HTML
+along with the decoder CSS stylesheet:
+
+```html
+<link rel="stylesheet" href="lqip-decoder.css">
+<img src="photo.jpg" loading="lazy" style="--lqip:-92437" width="300" height="225">
+```
+
+### With Nix
+
+- Run without installing: `nix run github:tremby/lrlqip`
+- In temporary shell: `nix shell github:tremby/lrlqip` then `lrlqip`
+- Install to Nix profile: `nix profile install github:tremby/lrlqip`
+- NixOS: add flake to your `flake.nix` as usual, then `lrlqip`
+- Development: check out the repo, then `nix develop`,
+  then use standard Rust tools as below
+
+### Building with the Rust toolchain
+
+- Make a build: `cargo build --release`;
+  the binary will then be at `target/release/lrlqip`
+
+## Decoder stylesheet
+
+A suitable stylesheet is included as [`lqip-decoder.css`](lqip-decoder.css),
+which can be copied to your project.
+As written, placeholders apply to `loading=lazy`, `preload=none`, or `.force-lqip` elements
+carrying `--lqip:` in their inline style.
+It needs modern CSS (`mod()`/`round()`, relative colour syntax, `oklab()`, `background-blend-mode`).
 
 ## npm package
 
@@ -35,14 +53,8 @@ and the decoder as plain CSS, Sass mixins, a Tailwind 4 plugin and a JS module,
 so the selector can be chosen by the developer.
 See [`npm/README.md`](npm/README.md) for usage.
 
-The CSS forms are generated from `lqip-decoder.css`, which stays the one source of truth;
-nothing in `npm/` is hand-copied from it.
-Generated files and `npm/vendor/` are git-ignored.
-
 ### Building and publishing
 
-The crate has only pure-Rust dependencies,
-so every platform's binary can be built on one machine, with Zig as the linker.
 Once:
 
 ```sh
@@ -64,12 +76,7 @@ npm pack --dry-run          # inspect the file list
 npm publish
 ```
 
-`prepack` runs on both `npm pack` and `npm publish`.
-It regenerates the CSS files, copies `LICENCE` and `THIRD-PARTY-NOTICES.md` in,
-and refuses to continue if any platform's binary is missing or is the wrong kind of executable.
-Set `LRLQIP_ALLOW_PARTIAL=1` to bypass the missing-binary check for local experiments only.
-
-Cross builds print some warnings that can be ignored:
+Cross builds from Linux print some warnings that can be ignored:
 
 - Linux targets: `ignoring deprecated linker optimization setting "1"`.
   rustc passes `-Wl,-O1`; zig's linker ignores it.
