@@ -27,6 +27,52 @@ Exit status:
 - `2` the image has transparent pixels (nothing is printed; the scheme cannot represent alpha).
   An alpha channel that is fully opaque is fine.
 
+## npm package
+
+`npm/` is a package, also called `lrlqip`, for web projects.
+It bundles prebuilt binaries (`npx lrlqip photo.jpg`)
+and the decoder as plain CSS, Sass mixins, a Tailwind 4 plugin and a JS module,
+so the selector can be chosen by the developer.
+See [`npm/README.md`](npm/README.md) for usage.
+
+The CSS forms are generated from `lqip-decoder.css`, which stays the one source of truth;
+nothing in `npm/` is hand-copied from it.
+Generated files and `npm/vendor/` are git-ignored.
+
+### Building and publishing
+
+The crate has only pure-Rust dependencies,
+so every platform's binary can be built on one machine, with Zig as the linker.
+Once:
+
+```sh
+cargo install cargo-zigbuild --locked
+# zig itself: https://ziglang.org/download/, or `pip install ziglang`
+rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl \
+  x86_64-apple-darwin aarch64-apple-darwin x86_64-pc-windows-gnu
+```
+
+Each release:
+
+```sh
+# bump the version in Cargo.toml and npm/package.json (prepack refuses if they differ)
+cd npm
+npm ci
+npm run build:binaries      # all platforms into npm/vendor/; says what is missing if anything is
+npm test                    # regenerates the CSS files; the pack test uses this machine's binary
+npm pack --dry-run          # inspect the file list
+npm publish
+```
+
+`prepack` runs on both `npm pack` and `npm publish`.
+It regenerates the CSS files, copies `LICENCE` and `THIRD-PARTY-NOTICES.md` in,
+and refuses to continue if any platform's binary is missing or is the wrong kind of executable.
+Set `LRLQIP_ALLOW_PARTIAL=1` to bypass the missing-binary check for local experiments only.
+
+For quick local work, `npm run build:binaries -- --host` builds only this machine's binary with plain `cargo build`.
+Binaries for other platforms can't be run on the build machine;
+before publishing, install the packed tarball on a machine of each kind and run `npx lrlqip` on an image.
+
 ## The encoding
 
 `value = -2^19 + c0<<18 + c1<<16 + c2<<14 + c3<<12 + c4<<10 + c5<<8 + ll<<6 + aaa<<3 + bbb`
@@ -63,6 +109,10 @@ Known differences:
 
 `cargo test` runs the stylesheet contract tests and golden values produced by the original encoder
 on synthetic images generated in the test itself (no fixtures).
+
+`npm test` (in `npm/`) checks that every CSS form matches `lqip-decoder.css`
+(Sass output and Tailwind 4 output, token for token),
+and packs the package, installs it into a scratch project and uses it.
 
 ## Licence
 

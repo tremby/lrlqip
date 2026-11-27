@@ -1,2 +1,12 @@
 /target
 /result
+
+# npm package: built or generated, never committed
+/npm/node_modules
+/npm/vendor
+/npm/*.tgz
+/npm/LICENCE
+/npm/THIRD-PARTY-NOTICES.md
+/npm/lqip-decoder.css
+/npm/mixins.scss
+/npm/declarations.cjs
