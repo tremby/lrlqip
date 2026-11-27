@@ -2,7 +2,7 @@ use std::io::{Read, Write};
 use std::process::ExitCode;
 
 const USAGE: &str = "\
-usage: lqip [-v] <image.jpg|image.png|->
+usage: lrlqip [-v] <image.jpg|image.png|->
 
 Prints the --lqip integer for the image. Use '-' to read from stdin.
   -v   also print intermediate values to stderr
@@ -40,12 +40,12 @@ fn main() -> ExitCode {
     let bytes = match bytes {
         Ok(b) => b,
         Err(e) => {
-            eprintln!("lqip: {path}: {e}");
+            eprintln!("lrlqip: {path}: {e}");
             return ExitCode::from(1);
         }
     };
 
-    match lqip::encode_bytes(&bytes) {
+    match lrlqip::encode_bytes(&bytes) {
         Ok(enc) => {
             if verbose {
                 eprintln!("{:#?}", enc.details);
@@ -53,12 +53,12 @@ fn main() -> ExitCode {
             let _ = writeln!(std::io::stdout(), "{}", enc.value);
             ExitCode::SUCCESS
         }
-        Err(lqip::Error::Transparent) => {
-            eprintln!("lqip: {path}: {}", lqip::Error::Transparent);
+        Err(lrlqip::Error::Transparent) => {
+            eprintln!("lrlqip: {path}: {}", lrlqip::Error::Transparent);
             ExitCode::from(2)
         }
         Err(e) => {
-            eprintln!("lqip: {path}: {e}");
+            eprintln!("lrlqip: {path}: {e}");
             ExitCode::from(1)
         }
     }

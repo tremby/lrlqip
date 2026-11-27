@@ -1,4 +1,4 @@
-# lqip
+# lrlqip
 
 Encoder for the CSS-only LQIP scheme from
 [Minimal CSS-only blurry image placeholders](https://leanrada.com/notes/css-only-lqip/).
@@ -8,9 +8,9 @@ It prints one integer per image; `lqip.css` turns that integer back into a blurr
 
 ```sh
 cargo build --release
-target/release/lqip photo.jpg        # prints e.g. -92437
-target/release/lqip -v photo.png     # also dumps intermediate values to stderr
-cat photo.jpg | target/release/lqip -
+target/release/lrlqip photo.jpg        # prints e.g. -92437
+target/release/lrlqip -v photo.png     # also dumps intermediate values to stderr
+cat photo.jpg | target/release/lrlqip -
 ```
 
 ```html

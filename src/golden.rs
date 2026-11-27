@@ -3,7 +3,7 @@
 //! must stay byte-identical to the one used to produce the expectations.
 
 use image::{DynamicImage, ImageFormat, Rgb, RgbImage, Rgba, RgbaImage};
-use lqip::{encode_bytes, encode_image, encode_rgb, Error};
+use lrlqip::{encode_bytes, encode_image, encode_rgb, Error};
 use std::io::Cursor;
 
 fn pix(kind: u32, x: u32, y: u32, w: u32, h: u32) -> [u8; 3] {

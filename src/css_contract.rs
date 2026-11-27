@@ -2,7 +2,7 @@
 //! stylesheet and checks every shift, modulus, offset and base-colour formula
 //! against the constants the encoder packs with.
 
-use lqip::layout::*;
+use lrlqip::layout::*;
 
 const CSS: &str = include_str!("../lqip.css");
 

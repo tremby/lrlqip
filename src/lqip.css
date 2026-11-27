@@ -1,7 +1,7 @@
 /*
  * lqip.css: decoder for the CSS-only LQIP scheme.
  *
- * Put the value printed by the `lqip` encoder on the image as a custom property:
+ * Put the value printed by the `lrlqip` encoder on the image as a custom property:
  *
  *   <img src="photo.jpg" loading="lazy" style="--lqip:-92437" width="300" height="225">
  *
