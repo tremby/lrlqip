@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { tmpdir } from "node:os";
@@ -6,7 +7,7 @@ import { dirname, join } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { build } from "../scripts/build-css.mjs";
-import { identify } from "../scripts/build-binaries.mjs";
+import { findZig, identify, windowsSynchronizationStub, withLibraryDir } from "../scripts/build-binaries.mjs";
 
 build(); // index.js loads the generated declarations.cjs
 const require = createRequire(import.meta.url);
@@ -112,4 +113,37 @@ test("identify agrees with the real binary built for this machine, if there is o
 	const found = identify(readFileSync(file));
 	assert.equal(found.format, targets[key].format);
 	assert.equal(found.machine, targets[key].machine);
+});
+
+// ------------------------------------------------- windows-gnu via zig
+
+test("withLibraryDir adds a library path and keeps the flags already set", () => {
+	const flags = (env) => env.CARGO_ENCODED_RUSTFLAGS.split("\x1f");
+	assert.deepEqual(flags(withLibraryDir({}, "/x y")), ["-L", "native=/x y"]);
+	assert.deepEqual(flags(withLibraryDir({ RUSTFLAGS: "-C target-cpu=native  -D warnings" }, "/d")), ["-C", "target-cpu=native", "-D", "warnings", "-L", "native=/d"]);
+	assert.deepEqual(flags(withLibraryDir({ CARGO_ENCODED_RUSTFLAGS: "-C\x1fopt-level=3" }, "/d")), ["-C", "opt-level=3", "-L", "native=/d"]);
+	const merged = withLibraryDir({ RUSTFLAGS: "-D warnings", PATH: "/bin" }, "/d");
+	assert.equal(merged.RUSTFLAGS, undefined, "RUSTFLAGS would otherwise take precedence over the encoded form");
+	assert.equal(merged.PATH, "/bin");
+});
+
+test("zig can link the Windows std's `synchronization` library once we provide it", (t) => {
+	// Regression: zig's bundled mingw lacks this import library, so linking
+	// x86_64-pc-windows-gnu failed with "unable to find dynamic system library".
+	const zig = findZig();
+	if (!zig) return t.skip("zig not installed");
+	const dir = mkdtempSync(join(tmp, "win-"));
+	const source = join(dir, "use.c");
+	writeFileSync(source, "#include <windows.h>\nint main(void){LONG v=0,c=1;WakeByAddressSingle(&v);WaitOnAddress(&v,&c,sizeof v,0);return 0;}\n");
+	const link = (...extra) =>
+		spawnSync(zig[0], [...zig.slice(1), "cc", "-target", "x86_64-windows-gnu", source, ...extra, "-lsynchronization", "-o", join(dir, "use.exe")], { encoding: "utf8" });
+
+	assert.notEqual(link().status, 0, "control: without the stub, the link is expected to fail");
+
+	const stubDir = windowsSynchronizationStub(zig, dir, "x86_64");
+	assert.match(readFileSync(join(stubDir, "libsynchronization.a"), "latin1"), /^!<arch>\n/);
+	const linked = link("-L", stubDir);
+	assert.equal(linked.status, 0, linked.stderr);
+	assert.deepEqual(identify(readFileSync(join(dir, "use.exe"))), { format: "pe", machine: "x86_64" });
+	assert.ok(readFileSync(join(dir, "use.exe")).includes("api-ms-win-core-synch-l1-2-0"));
 });

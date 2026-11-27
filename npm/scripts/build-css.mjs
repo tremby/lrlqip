@@ -125,7 +125,7 @@ export function build() {
 	return parsed;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
 	const { declarations } = build();
 	console.log(`build-css: ${declarations.length} declarations`);
 }

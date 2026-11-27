@@ -18,7 +18,7 @@
 //                     (`rustup target add <triple>`; the script prints the missing ones)
 
 import { spawnSync } from "node:child_process";
-import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
+import { chmodSync, copyFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -67,6 +67,46 @@ function succeeds(command, args) {
 	return !result.error && result.status === 0;
 }
 
+/** How to invoke zig: on PATH, or installed from PyPI (`pip install ziglang`). */
+export function findZig() {
+	for (const command of [["zig"], ["python3", "-m", "ziglang"], ["python", "-m", "ziglang"]]) {
+		if (succeeds(command[0], [...command.slice(1), "version"])) return command;
+	}
+	return null;
+}
+
+/**
+ * Zig's bundled mingw-w64 has no import library for `synchronization`, which
+ * Rust's standard library links on x86_64-pc-windows-gnu (thread parking uses
+ * WaitOnAddress). Without it the link fails with "unable to find dynamic
+ * system library "synchronization"". Generate a stand-in with `zig dlltool`;
+ * the functions live in the api-ms-win-core-synch API set, as they do in
+ * mingw-w64's own synchronization.def.
+ */
+export function windowsSynchronizationStub(zig, targetDir, machine) {
+	const dlltoolMachines = { x86_64: "i386:x86-64", aarch64: "arm64" };
+	const dir = join(targetDir, "lrlqip-winlibs", machine);
+	mkdirSync(dir, { recursive: true });
+	const def = join(dir, "synchronization.def");
+	writeFileSync(def, "LIBRARY api-ms-win-core-synch-l1-2-0\nEXPORTS\nWaitOnAddress\nWakeByAddressAll\nWakeByAddressSingle\n");
+	const result = run(zig[0], [...zig.slice(1), "dlltool", "-m", dlltoolMachines[machine], "-d", def, "-l", join(dir, "libsynchronization.a")]);
+	if (result.status !== 0) fail(`zig dlltool failed to make the synchronization import library:\n${result.stderr}`);
+	return dir;
+}
+
+/**
+ * An environment that adds `-L native=<dir>` to the rustc flags, keeping any
+ * flags already set in RUSTFLAGS / CARGO_ENCODED_RUSTFLAGS. (Flags from
+ * .cargo/config files are not merged: setting either variable replaces them.)
+ */
+export function withLibraryDir(env, dir) {
+	const existing = env.CARGO_ENCODED_RUSTFLAGS !== undefined
+		? env.CARGO_ENCODED_RUSTFLAGS.split("\x1f").filter(Boolean)
+		: (env.RUSTFLAGS ?? "").split(/\s+/).filter(Boolean);
+	const { RUSTFLAGS, ...rest } = env;
+	return { ...rest, CARGO_ENCODED_RUSTFLAGS: [...existing, "-L", `native=${dir}`].join("\x1f") };
+}
+
 /** What kind of executable is this, from its header bytes? */
 export function identify(buffer) {
 	if (buffer.length >= 20 && buffer.readUInt32BE(0) === 0x7f454c46) {
@@ -102,8 +142,7 @@ function preflight({ host, tool, keys }) {
 		if (tool === "zigbuild") {
 			if (!succeeds("cargo", ["zigbuild", "--help"])) problems.push("cargo-zigbuild not found: cargo install cargo-zigbuild --locked");
 			// cargo-zigbuild also finds zig installed from PyPI as `python3 -m ziglang`.
-			const hasZig = succeeds("zig", ["version"]) || succeeds("python3", ["-m", "ziglang", "version"]);
-			if (!hasZig) problems.push("zig not found on PATH: https://ziglang.org/download/ (or: pip install ziglang)");
+			if (!findZig()) problems.push("zig not found on PATH: https://ziglang.org/download/ (or: pip install ziglang)");
 		}
 		for (const key of keys) {
 			const triple = targets[key].rust;
@@ -129,7 +168,11 @@ function build(key, { host, tool }, targetDir) {
 		produced = join(targetDir, target.rust, "release", target.exe);
 	}
 	console.log(`\n==> ${key}: cargo ${args.join(" ")}`);
-	const result = run("cargo", args, { stdio: "inherit" });
+	let env = process.env;
+	if (!host && tool === "zigbuild" && target.rust.includes("windows-gnu")) {
+		env = withLibraryDir(env, windowsSynchronizationStub(findZig(), targetDir, target.machine));
+	}
+	const result = run("cargo", args, { stdio: "inherit", env });
 	if (result.status !== 0) fail(`${key}: cargo failed`);
 	if (!existsSync(produced)) fail(`${key}: expected output ${produced} is missing`);
 
@@ -155,7 +198,7 @@ function build(key, { host, tool }, targetDir) {
 	console.log(`    -> vendor/${key}/${target.exe} (${(statSync(dest).size / 1024).toFixed(0)} KiB)`);
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
 	const options = parseArgs(process.argv.slice(2));
 	preflight(options);
 	const targetDir = targetDirectory();
