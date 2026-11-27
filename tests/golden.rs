@@ -3,125 +3,139 @@
 //! The generator must stay byte-identical to the one used to produce the expectations.
 
 use image::{DynamicImage, ImageFormat, Rgb, RgbImage, Rgba, RgbaImage};
-use lrlqip::{encode_bytes, encode_image, encode_rgb, Error};
+use lrlqip::{Error, encode_bytes, encode_image, encode_rgb};
 use std::io::Cursor;
 
 fn pix(kind: u32, x: u32, y: u32, w: u32, h: u32) -> [u8; 3] {
-    match kind {
-        0 => [(x * 255 / (w - 1).max(1)) as u8, (y * 255 / (h - 1).max(1)) as u8, 128],
-        1 => {
-            let c = ((x / 8) + (y / 8)) % 2;
-            [if c == 0 { 20 } else { 220 }, if c == 0 { 200 } else { 40 }, ((x + y) % 256) as u8]
-        }
-        3 => [((x * 3 + y * 2) % 256) as u8, ((x * y) % 256) as u8, (((x * x + y * y) / w) % 256) as u8],
-        4 => [40, 120, 200],
-        5 => {
-            if x < w / 2 { [250; 3] } else { [10; 3] }
-        }
-        6 => [(x * 60 / (w - 1).max(1)) as u8, (y * 50 / (h - 1).max(1)) as u8, (30 + (x + y) % 20) as u8],
-        _ => unreachable!(),
-    }
+	match kind {
+		0 => [(x * 255 / (w - 1).max(1)) as u8, (y * 255 / (h - 1).max(1)) as u8, 128],
+		1 => {
+			let c = ((x / 8) + (y / 8)) % 2;
+			[if c == 0 { 20 } else { 220 }, if c == 0 { 200 } else { 40 }, ((x + y) % 256) as u8]
+		}
+		3 => [
+			((x * 3 + y * 2) % 256) as u8,
+			((x * y) % 256) as u8,
+			(((x * x + y * y) / w) % 256) as u8,
+		],
+		4 => [40, 120, 200],
+		5 => {
+			if x < w / 2 {
+				[250; 3]
+			} else {
+				[10; 3]
+			}
+		}
+		6 => [
+			(x * 60 / (w - 1).max(1)) as u8,
+			(y * 50 / (h - 1).max(1)) as u8,
+			(30 + (x + y) % 20) as u8,
+		],
+		_ => unreachable!(),
+	}
 }
 
 fn make(kind: u32, w: u32, h: u32, seed: u32) -> Vec<[u8; 3]> {
-    let mut st = seed;
-    let mut out = Vec::with_capacity((w * h) as usize);
-    for y in 0..h {
-        for x in 0..w {
-            if kind == 2 {
-                st = st.wrapping_mul(1664525).wrapping_add(1013904223);
-                out.push([(st >> 24) as u8, (st >> 16) as u8, (st >> 8) as u8]);
-            } else {
-                out.push(pix(kind, x, y, w, h));
-            }
-        }
-    }
-    out
+	let mut st = seed;
+	let mut out = Vec::with_capacity((w * h) as usize);
+	for y in 0..h {
+		for x in 0..w {
+			if kind == 2 {
+				st = st.wrapping_mul(1664525).wrapping_add(1013904223);
+				out.push([(st >> 24) as u8, (st >> 16) as u8, (st >> 8) as u8]);
+			} else {
+				out.push(pix(kind, x, y, w, h));
+			}
+		}
+	}
+	out
 }
 
 // (kind, width, height, seed, expected --lqip)
 const GOLDEN: &[(u32, u32, u32, u32, i32)] = &[
-    (0, 120, 80, 0, -502052),
-    (1, 64, 64, 0, -174636),
-    (2, 64, 48, 1, 174748),
-    (2, 301, 199, 2, 174754),
-    (3, 200, 150, 0, 174692),
-    (4, 10, 10, 0, -174695),
-    (5, 50, 20, 0, 74979),
-    (6, 90, 60, 0, -153054),
-    (0, 3, 2, 0, 196385),
-    (2, 4, 3, 5, 17874),
-    (2, 7, 5, 6, 261930),
-    (3, 1000, 7, 0, 174699),
-    (6, 333, 500, 0, -153046),
-    (2, 640, 427, 9, 174754),
-    (1, 257, 129, 0, 174771),
-    (0, 2048, 3, 0, -147614),
+	(0, 120, 80, 0, -502052),
+	(1, 64, 64, 0, -174636),
+	(2, 64, 48, 1, 174748),
+	(2, 301, 199, 2, 174754),
+	(3, 200, 150, 0, 174692),
+	(4, 10, 10, 0, -174695),
+	(5, 50, 20, 0, 74979),
+	(6, 90, 60, 0, -153054),
+	(0, 3, 2, 0, 196385),
+	(2, 4, 3, 5, 17874),
+	(2, 7, 5, 6, 261930),
+	(3, 1000, 7, 0, 174699),
+	(6, 333, 500, 0, -153046),
+	(2, 640, 427, 9, 174754),
+	(1, 257, 129, 0, 174771),
+	(0, 2048, 3, 0, -147614),
 ];
 
 #[test]
 fn matches_original_encoder_on_synthetic_images() {
-    for &(kind, w, h, seed, expected) in GOLDEN {
-        let px = make(kind, w, h, seed);
-        let got = encode_rgb(&px, w as usize, h as usize).unwrap().value;
-        assert_eq!(got, expected, "kind {kind} {w}x{h} seed {seed}");
-    }
+	for &(kind, w, h, seed, expected) in GOLDEN {
+		let px = make(kind, w, h, seed);
+		let got = encode_rgb(&px, w as usize, h as usize).unwrap().value;
+		assert_eq!(got, expected, "kind {kind} {w}x{h} seed {seed}");
+	}
 }
 
 #[test]
 fn value_is_within_signed_20_bit_range() {
-    for &(kind, w, h, seed, _) in GOLDEN {
-        let v = encode_rgb(&make(kind, w, h, seed), w as usize, h as usize).unwrap().value;
-        assert!((-(1 << 19)..(1 << 19)).contains(&v), "{v}");
-    }
+	for &(kind, w, h, seed, _) in GOLDEN {
+		let v = encode_rgb(&make(kind, w, h, seed), w as usize, h as usize).unwrap().value;
+		assert!((-(1 << 19)..(1 << 19)).contains(&v), "{v}");
+	}
 }
 
 fn rgb_image(kind: u32, w: u32, h: u32, seed: u32) -> RgbImage {
-    let px = make(kind, w, h, seed);
-    RgbImage::from_fn(w, h, |x, y| Rgb(px[(y * w + x) as usize]))
+	let px = make(kind, w, h, seed);
+	RgbImage::from_fn(w, h, |x, y| Rgb(px[(y * w + x) as usize]))
 }
 
 #[test]
 fn png_and_rgba_png_roundtrip_through_decoder() {
-    let img = rgb_image(2, 64, 48, 1);
-    let mut png = Vec::new();
-    DynamicImage::ImageRgb8(img.clone()).write_to(&mut Cursor::new(&mut png), ImageFormat::Png).unwrap();
-    let from_png = encode_bytes(&png).unwrap().value;
-    assert_eq!(from_png, 174748); // same as the golden entry for this image
+	let img = rgb_image(2, 64, 48, 1);
+	let mut png = Vec::new();
+	DynamicImage::ImageRgb8(img.clone())
+		.write_to(&mut Cursor::new(&mut png), ImageFormat::Png)
+		.unwrap();
+	let from_png = encode_bytes(&png).unwrap().value;
+	assert_eq!(from_png, 174748); // same as the golden entry for this image
 
-    // An alpha channel that is fully opaque must encode identically.
-    let rgba = RgbaImage::from_fn(64, 48, |x, y| {
-        let p = img.get_pixel(x, y).0;
-        Rgba([p[0], p[1], p[2], 255])
-    });
-    let mut png = Vec::new();
-    DynamicImage::ImageRgba8(rgba).write_to(&mut Cursor::new(&mut png), ImageFormat::Png).unwrap();
-    assert_eq!(encode_bytes(&png).unwrap().value, from_png);
+	// An alpha channel that is fully opaque must encode identically.
+	let rgba = RgbaImage::from_fn(64, 48, |x, y| {
+		let p = img.get_pixel(x, y).0;
+		Rgba([p[0], p[1], p[2], 255])
+	});
+	let mut png = Vec::new();
+	DynamicImage::ImageRgba8(rgba).write_to(&mut Cursor::new(&mut png), ImageFormat::Png).unwrap();
+	assert_eq!(encode_bytes(&png).unwrap().value, from_png);
 }
 
 #[test]
 fn jpeg_decodes_and_encodes() {
-    let img = DynamicImage::ImageRgb8(rgb_image(0, 120, 80, 0));
-    let mut jpg = Vec::new();
-    img.write_to(&mut Cursor::new(&mut jpg), ImageFormat::Jpeg).unwrap();
-    let v = encode_bytes(&jpg).unwrap().value;
-    assert!((-(1 << 19)..(1 << 19)).contains(&v));
+	let img = DynamicImage::ImageRgb8(rgb_image(0, 120, 80, 0));
+	let mut jpg = Vec::new();
+	img.write_to(&mut Cursor::new(&mut jpg), ImageFormat::Jpeg).unwrap();
+	let v = encode_bytes(&jpg).unwrap().value;
+	assert!((-(1 << 19)..(1 << 19)).contains(&v));
 }
 
 #[test]
 fn transparent_pixels_are_refused() {
-    let mut rgba = RgbaImage::from_pixel(8, 8, Rgba([10, 20, 30, 255]));
-    rgba.put_pixel(3, 3, Rgba([10, 20, 30, 254])); // a single translucent pixel is enough
-    assert!(matches!(encode_image(&DynamicImage::ImageRgba8(rgba)), Err(Error::Transparent)));
+	let mut rgba = RgbaImage::from_pixel(8, 8, Rgba([10, 20, 30, 255]));
+	rgba.put_pixel(3, 3, Rgba([10, 20, 30, 254])); // a single translucent pixel is enough
+	assert!(matches!(encode_image(&DynamicImage::ImageRgba8(rgba)), Err(Error::Transparent)));
 
-    let mut png = Vec::new();
-    DynamicImage::ImageRgba8(RgbaImage::from_pixel(4, 4, Rgba([1, 2, 3, 0])))
-        .write_to(&mut Cursor::new(&mut png), ImageFormat::Png)
-        .unwrap();
-    assert!(matches!(encode_bytes(&png), Err(Error::Transparent)));
+	let mut png = Vec::new();
+	DynamicImage::ImageRgba8(RgbaImage::from_pixel(4, 4, Rgba([1, 2, 3, 0])))
+		.write_to(&mut Cursor::new(&mut png), ImageFormat::Png)
+		.unwrap();
+	assert!(matches!(encode_bytes(&png), Err(Error::Transparent)));
 }
 
 #[test]
 fn garbage_is_a_decode_error_not_a_panic() {
-    assert!(matches!(encode_bytes(b"definitely not an image"), Err(Error::Decode(_))));
+	assert!(matches!(encode_bytes(b"definitely not an image"), Err(Error::Decode(_))));
 }
