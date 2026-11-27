@@ -6,7 +6,7 @@ Every licence involved is permissive.
 
 ## Incorporated or derived
 
-### `lqip.css` and the encoding scheme: leanrada.com
+### `lqip-decoder.css` and the encoding scheme: leanrada.com
 
 - The stylesheet is the non-simplified decoder from
   <https://github.com/Kalabasa/leanrada.com> (`main/site/common.css`),
