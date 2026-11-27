@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 "use strict";
 
-// Thin launcher for the native binary. Arguments, stdin, stdout, stderr and
-// the exit status all pass straight through, so the CLI behaves exactly like
-// the Rust one (including exit status 2 for images with transparency).
+// Thin launcher for the native binary.
+// Arguments, stdin, stdout, stderr and the exit status all pass straight through,
+// so the CLI behaves exactly like the Rust one.
 
 const { spawnSync } = require("node:child_process");
 const { binaryPath } = require("../index.js");
