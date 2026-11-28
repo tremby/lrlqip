@@ -172,7 +172,7 @@ describe("packed and installed", { skip: !haveBinary && `no vendor/${hostKey} bi
 		test("--help works and exits 0", () => {
 			const result = cli("--help");
 			assert.equal(result.status, 0);
-			assert.match(result.stdout, /usage: lrlqip/);
+			assert.match(result.stdout, /Usage: lrlqip/);
 		});
 
 		test("an unsupported platform fails with a clear message and exit 1", () => {
