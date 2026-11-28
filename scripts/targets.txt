@@ -1,0 +1,14 @@
+# The platforms the encoder is released for. One row per platform, columns
+# separated by spaces; blank lines and lines starting with # are ignored.
+#
+# Read by scripts/build-release.sh, by npm/scripts/prepack.mjs (which checks
+# the package has a binary for every row) and by the nix release shell (which
+# takes the first column as the Rust targets to install). Keep the Rust triple
+# in the first column and use spaces, not tabs, between columns.
+#
+# rust triple                 npm key        executable   format  machine
+x86_64-unknown-linux-musl     linux-x64      lrlqip       elf     x86_64
+aarch64-unknown-linux-musl    linux-arm64    lrlqip       elf     aarch64
+x86_64-apple-darwin           darwin-x64     lrlqip       macho   x86_64
+aarch64-apple-darwin          darwin-arm64   lrlqip       macho   aarch64
+x86_64-pc-windows-gnu         win32-x64      lrlqip.exe   pe      x86_64

@@ -61,7 +61,6 @@
 	},
 	"scripts": {
 		"build:css": "node scripts/build-css.mjs",
-		"build:binaries": "node scripts/build-binaries.mjs",
 		"pretest": "npm run build:css",
 		"test": "node --test \"test/*.test.mjs\"",
 		"prepack": "node scripts/prepack.mjs"
