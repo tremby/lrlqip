@@ -6,7 +6,6 @@ It prints one integer per image; `lqip-decoder.css` turns that integer back into
 ## Usage
 
 - `lrlqip photo.jpg` encodes the image and prints the integer, for example `-92437`
-- `lrlqip -v photo.png` also dumps intermediate values to stderr
 - Images can be passed in on stdin, such as `cat photo.jpg | lrlqip -`
 
 Exit status:
