@@ -44,28 +44,46 @@ and win32-x64 (Windows on ARM uses the x64 binary under emulation).
 Nothing is downloaded at install time.
 Elsewhere, build the Rust crate yourself and set `LRLQIP_BINARY` to its path.
 
-### Examples
+### From Javascript
 
-From a build script:
+`lrlqip/encoder` wraps the binary for use in build scripts and application logic.
+It is for Node only, works as an ES module or CommonJS, and has TypeScript types.
+
+```js
+import { encode, encodeMany } from "lrlqip/encoder";
+
+// One image, by path or as bytes: the integer, or null if it has transparent pixels
+const lqip = await encode("public/img/photo.jpg");
+
+// Many images, by key. Takes files and directories, and the --strip and --jobs options.
+const lqips = await encodeMany(["public/img"], { strip: 1 });
+// { "img/photo.jpg": -92437, "img/other.png": 1234, … }
+```
+
+Both reject, with the binary's error message, if an image can't be read or decoded.
+`encodeMany` also rejects if any one image fails,
+and returns no partial result;
+transparent images are simply absent from it.
+
+Each `encode` call starts a process.
+For many images, `encodeMany` is faster
+(they are processed in parallel in one process),
+and a datafile (below) also skips images that haven't changed since last time.
+
+To use a datafile from a script, run the binary to update it and then read it.
+`binaryPath()` is the absolute path of the binary for this machine.
 
 ```js
 import { execFileSync } from "node:child_process";
-import { binaryPath } from "lrlqip/encoder";
-
-const lqip = Number(execFileSync(binaryPath(), [file], { encoding: "utf8" }));
-```
-
-`execFileSync` throws if the binary exits non-zero; the exit status is on `error.status`.
-
-To use a datafile from the same script, run the binary to update it and then read it:
-
-```js
 import { readFileSync } from "node:fs";
+import { binaryPath } from "lrlqip/encoder";
 
 execFileSync(binaryPath(), ["--strip", "1", "-d", "lqip.json", "public/img"], { stdio: "inherit" });
 const lqip = JSON.parse(readFileSync("lqip.json", "utf8"));
 const value = lqip["img/photo.jpg"].lqip;
 ```
+
+`execFileSync` throws if the binary exits non-zero; the exit status is on `error.status`.
 
 ## Decoder
 
