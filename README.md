@@ -65,7 +65,7 @@ scripts/build-release.sh # archives and checksums are put in dist, loose binarie
 cd npm
 npm ci
 npm test
-npm pack --dry-run # to inspect the file list
+npm pack # optional, to inspect what will be published
 npm publish
 cd ..
 gh release create <version> dist/*
