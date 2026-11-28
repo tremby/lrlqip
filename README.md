@@ -5,7 +5,9 @@ It prints one integer per image; `lqip-decoder.css` turns that integer back into
 
 ## Usage
 
-- `lrlqip photo.jpg` encodes the image and prints the integer, for example `-92437`
+Given one image file, `lrlqip` prints the integer and nothing else:
+
+- `lrlqip photo.jpg` prints the integer, for example `-92437`
 - Images can be passed in on stdin, such as `cat photo.jpg | lrlqip -`
 
 Exit status:
@@ -13,6 +15,83 @@ Exit status:
 - `1` error
 - `2` the image has transparent pixels (nothing is printed; the scheme cannot represent alpha).
   An alpha channel that is fully opaque is fine.
+
+This form, its output and its exit statuses are stable:
+the meaning of the integer will not change as the tool grows.
+
+### Many images
+
+Given several files, or any directory, `lrlqip` prints results keyed by path,
+so you choose a format with `-f`/`--format` (`tsv`, `json` or `yaml`),
+or keep the results in a datafile, or both.
+
+```sh
+lrlqip -f tsv public/img      # key<TAB>integer, one line per image, sorted by key
+lrlqip -f json a.jpg b.png    # { "a.jpg": -92437, "b.png": 1234 }
+lrlqip -d lqip.json public/img
+```
+
+- Directories are searched recursively, in sorted order, following symlinks.
+  Only `.jpg`, `.jpeg` and `.png` files are picked up,
+  and names starting with a dot are skipped
+  (a dot-file named on the command line is still processed).
+- Keys are the paths with duplicate slashes and `.` segments removed and `/` as the separator.
+  `--strip N` removes the first N segments (like `tar --strip-components`),
+  so that keys can match the URLs your site serves:
+  `lrlqip --strip 1 -d lqip.json public/img` gives keys like `img/photo.jpg`.
+  The root of an absolute path is not counted as a segment.
+  A path with fewer than N segments, a `..` that isn't stripped away,
+  or two files with the same key is an error.
+- `-j N`/`--jobs N` sets how many images are processed at once.
+  The default is the number of cores.
+  Each image being processed needs several times its decoded size in memory
+  (about 300 MB for a 24 megapixel image), so lower this for very large images.
+  The output does not depend on it.
+
+### The datafile
+
+`-d PATH`/`--datafile PATH` names a file to read, if it exists, and write when the run is done.
+Its format is chosen by extension: `.json`, `.yaml`/`.yml` or `.tsv`
+(or `--datafile-format`).
+With a datafile, nothing is printed to stdout unless you also give `-f`.
+Each entry holds the integer, the SHA-256 of the image file
+(the same as `sha256sum` prints) and the version of the encoding algorithm:
+
+```json
+{
+  "img/a.jpg": { "lqip": -92437, "hash": "e3b0c442…", "version": 1 },
+  "img/b.png": { "lqip": 1234, "hash": "ba7816bf…", "version": 1 }
+}
+```
+
+YAML has the same shape. TSV is headerless, with the columns key, integer, hash, version.
+Rewriting a YAML file loses any comments in it.
+A file that is already up to date is not rewritten.
+
+An entry is reused if the image's hash and the algorithm version both match,
+so after a change to the encoder old values are recomputed rather than trusted.
+`--force` recomputes everything.
+Entries for images that weren't part of the run are left alone.
+`--clean` removes entries beneath the directories you gave whose images are no longer there;
+without it, the summary says how many entries it would remove.
+(Named files never cause anything else to be cleaned,
+and if `--strip` consumes a directory's whole path every entry in the file is in its scope.)
+
+A web application reads the file and writes `style="--lqip:<integer>"`.
+
+### Failures
+
+- An image with transparent pixels is skipped, gets no entry,
+  and any entry it had before is removed.
+  This does not affect the exit status.
+- Any other failure (unreadable, corrupt, unsupported) is reported on stderr and gives exit status `1`.
+  The image's old entry is kept, and everything else is still processed and written.
+- Problems with the request itself (a missing input, a bad `--strip`, duplicate keys,
+  a malformed datafile) abort before any work is done and leave the datafile untouched.
+- Stderr ends with a summary such as
+  `12 computed, 30 skipped, 3 transparent (1 entry removed), 0 failed`.
+  `-v` names every image and what happened to it; `-q` silences everything except failures.
+  Stdout only ever carries results.
 
 The integers output by the encoder are then used in HTML
 along with the decoder CSS stylesheet:
@@ -125,8 +204,15 @@ Known differences:
 
 ## Tests
 
-`cargo test` runs the stylesheet contract tests and golden values produced by the original encoder
-on synthetic images generated in the test itself (no fixtures).
+`cargo test` runs the stylesheet contract tests,
+golden values produced by the original encoder on synthetic images generated in the test itself (no fixtures),
+and tests of the command line (single images, directories, datafiles, failures, `--clean`)
+that run the built binary on images generated in the test.
+
+If a change could alter the integer produced for the same pixels
+(a quantisation fix, a different sharpen sigma, an image decoder upgrade that changes pixels),
+bump `ALGORITHM_VERSION` in `src/lib.rs` so that datafiles recompute their entries.
+The golden tests moving is the prompt.
 
 `npm test` (in `npm/`) checks that every CSS form matches `lqip-decoder.css`
 (Sass output and Tailwind 4 output, token for token),

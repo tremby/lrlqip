@@ -17,11 +17,26 @@ and the **decoder** (CSS, in the form that suits your project).
 
 ## Encoder
 
-Basic use: `npx lrlqip photo.jpg`
+Basic use: `npx lrlqip photo.jpg` prints the integer for one image.
 
-See the output of its `--help` flag
+For a whole folder of images, keep the results in a datafile
+that your templates or build can read:
+
+```sh
+npx lrlqip --strip 1 -d lqip.json public/img
+```
+
+Only new and changed images are encoded on later runs,
+and images are processed in parallel.
+The datafile is JSON, YAML or TSV, chosen by extension.
+See the output of the `--help` flag
 or [the encoder's readme](https://github.com/tremby/lrlqip#readme)
-for full details.
+for full details: keys and `--strip`, `--clean`, `--format`, and how failures
+and transparent images are handled.
+
+The meaning of the printed integer will not change as the command line grows:
+`lrlqip photo.jpg` always prints just the integer,
+and the exit statuses (0 ok, 1 error, 2 transparent) stay as they are.
 
 Binaries are bundled for linux-x64, linux-arm64,
 darwin-x64, darwin-arm64,
@@ -39,6 +54,16 @@ const lqip = Number(execFileSync(binaryPath(), [file], { encoding: "utf8" }));
 ```
 
 `execFileSync` throws if the binary exits non-zero; the exit status is on `error.status`.
+
+To use a datafile from the same script, run the binary to update it and then read it:
+
+```js
+import { readFileSync } from "node:fs";
+
+execFileSync(binaryPath(), ["--strip", "1", "-d", "lqip.json", "public/img"], { stdio: "inherit" });
+const lqip = JSON.parse(readFileSync("lqip.json", "utf8"));
+const value = lqip["img/photo.jpg"].lqip;
+```
 
 ## Decoder
 
