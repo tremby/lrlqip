@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// Generates the CSS-derived files in the package root from the repository's
-// canonical stylesheet (../lqip-decoder.css), which is also what the Rust
-// contract test (tests/css_contract.rs) checks against the encoder.
+// Generates the CSS-derived files in the package root
+// from the repository's canonical stylesheet (../lqip-decoder.css),
+// which is also what the Rust contract test (tests/css_contract.rs) checks against the encoder.
 //
 //   lqip-decoder.css    the stylesheet, verbatim
 //   mixins.scss         Sass mixins wrapping the same declarations

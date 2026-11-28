@@ -17,8 +17,9 @@ pub enum KeyError {
 		have: usize,
 		strip: usize,
 	},
-	/// A `..` that can't be resolved away. `..` is only tolerated at the very start of a
-	/// path, and only if the strip count removes it.
+	/// A `..` that can't be resolved away.
+  /// `..` is only tolerated at the very start of a path,
+  /// and only if the strip count removes it.
 	ParentDir,
 	/// Everything was stripped, so a file would have no key.
 	EmptyKey,
@@ -41,10 +42,11 @@ impl fmt::Display for KeyError {
 
 impl std::error::Error for KeyError {}
 
-/// Split a path into normal segments: root or drive dropped, `.` and empty segments
-/// (doubled separators) dropped. `..` is kept. `windows` also accepts `\` as a separator
-/// and understands drive letters and the `\\?\` prefix; it's a parameter so that
-/// Windows paths can be tested everywhere.
+/// Split a path into normal segments:
+/// root or drive dropped, `.` and empty segments (doubled separators) dropped.
+/// `..` is kept. `windows` also accepts `\` as a separator
+/// and understands drive letters and the `\\?\` prefix;
+/// it's a parameter so that Windows paths can be tested everywhere.
 pub fn split_segments(path: &str, windows: bool) -> Vec<&str> {
 	let mut rest = path;
 	if windows {
@@ -103,13 +105,15 @@ pub fn file_key<S: AsRef<str>>(segments: &[S], strip: usize) -> Result<String, K
 	Ok(join(rest))
 }
 
-/// The key prefix that a directory input produces. It's empty when `--strip` consumes
-/// the whole path, and then every key in a datafile is in the directory's scope.
+/// The key prefix that a directory input produces.
+/// It's empty when `--strip` consumes the whole path,
+/// and then every key in a datafile is in the directory's scope.
 pub fn dir_prefix<S: AsRef<str>>(segments: &[S], strip: usize) -> Result<String, KeyError> {
 	Ok(join(stripped(segments, strip)?))
 }
 
-/// Whether a key is beneath a directory's key prefix. An empty prefix covers every key.
+/// Whether a key is beneath a directory's key prefix.
+/// An empty prefix covers every key.
 pub fn in_prefix(key: &str, prefix: &str) -> bool {
 	prefix.is_empty() || key.strip_prefix(prefix).is_some_and(|rest| rest.starts_with('/'))
 }

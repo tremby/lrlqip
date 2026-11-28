@@ -1,6 +1,6 @@
 //! The encoder and `lqip-decoder.css` must agree on the bit layout.
-//! This parses the stylesheet and checks every shift, modulus, offset and base-colour formula
-//! against the constants the encoder packs with.
+//! This parses the stylesheet and checks every shift, modulus, offset,
+//! and base-colour formula against the constants the encoder packs with.
 
 use lrlqip::layout::*;
 

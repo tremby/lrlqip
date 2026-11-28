@@ -295,8 +295,9 @@ fn resolve(inputs: &[PathBuf], strip: usize) -> Result<Resolved, String> {
 	Ok(Resolved { items: unique, dir_prefixes, warnings })
 }
 
-/// Process every item on up to `jobs` threads. The result has one outcome per item, in item
-/// order, whatever order the threads finished in.
+/// Process every item on up to `jobs` threads.
+/// The result has one outcome per item, in item order,
+/// whatever order the threads finished in.
 fn process(items: &[Item], old: &Data, force: bool, jobs: usize) -> Vec<Outcome> {
 	let next = AtomicUsize::new(0);
 	let workers = jobs.min(items.len()).max(1);

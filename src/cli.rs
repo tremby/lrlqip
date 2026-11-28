@@ -28,16 +28,17 @@ impl OutFormat {
 /// Print the --lqip integer for images.
 ///
 /// With one image file and no options, the output is just the integer.
-/// With several images or a directory, results are keyed by path: choose a stdout
-/// format with --format, or keep them in a datafile with --datafile, or both.
+/// With several images or a directory, results are keyed by path:
+/// choose a stdout format with --format,
+/// or keep them in a datafile with --datafile, or both.
 #[derive(Parser)]
 #[command(
 	name = "lrlqip",
 	version,
 	after_help = "\
 Images with alpha channels are accepted as long as every pixel is at full
-opacity. A transparent image has no entry in the output or the datafile. With
-a single image and no options it exits with code 2 and prints nothing; in a
+opacity. A transparent image has no entry in the output or the datafile. With a
+single image and no options it exits with code 2 and prints nothing; in a
 multi-image run it is skipped, and any entry it had in the datafile is removed.
 
 A datafile maps each key to { lqip, hash, version }. An entry is reused if the
@@ -57,7 +58,7 @@ pub struct Cli {
 	#[arg(value_name = "INPUT", required = true)]
 	pub inputs: Vec<PathBuf>,
 
-	/// Read this file if it exists and write it when done; JSON, YAML or TSV by extension
+	/// Read this file if it exists and write it when done; Json, Yaml or TSV by extension
 	#[arg(short, long, value_name = "PATH")]
 	pub datafile: Option<PathBuf>,
 
