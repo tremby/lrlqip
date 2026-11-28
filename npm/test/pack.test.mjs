@@ -175,6 +175,51 @@ describe("packed and installed", { skip: !haveBinary && `no vendor/${hostKey} bi
 			assert.match(result.stdout, /Usage: lrlqip/);
 		});
 
+		describe("several images", () => {
+			let work;
+			before(() => {
+				work = join(dir, "several");
+				mkdirSync(join(work, "imgs", "sub"), { recursive: true });
+				writeFileSync(join(work, "imgs", "a.png"), image);
+				writeFileSync(join(work, "imgs", "sub", "b.png"), png(40, 30, (x, y) => [y * 8, 200 - x * 4, x * 2], 3));
+				writeFileSync(join(work, "imgs", "clear.png"), png(8, 8, (x) => [200, 10, 10, x < 4 ? 0 : 255], 4));
+			});
+			const inWork = (...args) => spawnSync(process.execPath, [join(pkg, "bin", "lrlqip.js"), ...args], { encoding: "utf8", cwd: work });
+			const single = (file) => Number(direct([join(work, file)]).stdout);
+
+			test("a directory with --format prints keyed results, like the Rust binary", () => {
+				const result = inWork("-f", "tsv", "imgs");
+				assert.equal(result.status, 0, result.stderr);
+				assert.equal(result.stdout, direct(["-f", "tsv", "imgs"], { cwd: work }).stdout);
+				assert.equal(result.stdout, `imgs/a.png\t${single("imgs/a.png")}\nimgs/sub/b.png\t${single("imgs/sub/b.png")}\n`);
+				assert.match(result.stderr, /2 computed, 0 skipped, 1 transparent, 0 failed/);
+			});
+
+			test("several inputs without a format or datafile is an error", () => {
+				const result = inWork("imgs/a.png", "imgs/sub/b.png");
+				assert.equal(result.status, 1);
+				assert.equal(result.stdout, "");
+				assert.match(result.stderr, /--format/);
+			});
+
+			test("a datafile is written, then reused", () => {
+				const first = inWork("--strip", "1", "-d", "lqip.json", "imgs");
+				assert.equal(first.status, 0, first.stderr);
+				assert.equal(first.stdout, "");
+				const data = JSON.parse(readFileSync(join(work, "lqip.json"), "utf8"));
+				assert.deepEqual(Object.keys(data), ["a.png", "sub/b.png"]);
+				assert.equal(data["a.png"].lqip, single("imgs/a.png"));
+				assert.match(data["a.png"].hash, /^[0-9a-f]{64}$/);
+				assert.equal(typeof data["a.png"].version, "number");
+
+				const before = readFileSync(join(work, "lqip.json"), "utf8");
+				const second = inWork("--strip", "1", "-d", "lqip.json", "imgs");
+				assert.equal(second.status, 0, second.stderr);
+				assert.match(second.stderr, /0 computed, 2 skipped/);
+				assert.equal(readFileSync(join(work, "lqip.json"), "utf8"), before);
+			});
+		});
+
 		test("an unsupported platform fails with a clear message and exit 1", () => {
 			const result = spawnSync(
 				process.execPath,
