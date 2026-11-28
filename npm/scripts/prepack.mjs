@@ -15,12 +15,12 @@ import { copyFileSync, existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { build as buildCss } from "./build-css.mjs";
-import { identify } from "./build-binaries.mjs";
+import { identify, readTargets } from "./targets.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const npmRoot = join(here, "..");
 const repoRoot = join(npmRoot, "..");
-const targets = JSON.parse(readFileSync(join(here, "targets.json"), "utf8"));
+const targets = readTargets();
 const problems = [];
 
 // 1. versions
@@ -51,7 +51,7 @@ for (const [key, target] of Object.entries(targets)) {
 	if (target.exe === "lrlqip" && !(statSync(file).mode & 0o111)) problems.push(`vendor/${key}/${target.exe} is not executable`);
 }
 if (missing.length) {
-	const message = `no binary for: ${missing.join(", ")} (run \`npm run build:binaries\`)`;
+	const message = `no binary for: ${missing.join(", ")} (run scripts/build-release.sh from the repository root)`;
 	if (process.env.LRLQIP_ALLOW_PARTIAL === "1") console.warn(`prepack: WARNING ${message}`);
 	else problems.push(message);
 }

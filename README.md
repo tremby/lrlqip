@@ -60,11 +60,15 @@ From Nix:
 ```sh
 # bump the version in Cargo.toml and npm/package.json (prepack refuses if they differ)
 nix develop .#release
+rm -rf dist
+scripts/build-release.sh # archives and checksums are put in dist, loose binaries in npm/vendor
 cd npm
 npm ci
-npm run build:binaries
 npm test
+npm pack --dry-run # to inspect the file list
 npm publish
+cd ..
+gh release create <version> dist/*
 ```
 
 Cross builds from Linux print some warnings that can be ignored:
@@ -76,14 +80,17 @@ Cross builds from Linux print some warnings that can be ignored:
   Zig links against its own libSystem stubs instead, so the link succeeds;
   the real test is running the binary on a Mac.
 
-For the Windows target the script also generates a small `libsynchronization.a`
-(into `target/lrlqip-winlibs/`) with `zig dlltool`:
-Rust's standard library links it, and zig's bundled mingw-w64 doesn't provide it.
-It is only used with the default zigbuild tool; `--tool cargo` with a real mingw toolchain needs no help.
+For the Windows target the script generates a small `libsynchronization.a` with `zig dlltool`,
+because Rust's standard library links it and zig's bundled mingw-w64 doesn't provide it.
 
-For quick local work, `npm run build:binaries -- --host` builds only this machine's binary with plain `cargo build`.
-Binaries for other platforms can't be run on the build machine;
-before publishing, install the packed tarball on a machine of each kind and run `npx lrlqip` on an image.
+The cross-built binaries can't be run on the build machine.
+Before publishing, install the packed tarball (or unpack an archive) on a machine of each kind
+and run it on an image.
+Downloaded macOS binaries are not signed or notarized,
+so Gatekeeper may block one that was fetched in a browser (npm installs and `curl` are not affected).
+
+For the npm pack test on this machine only, `cargo build --release`
+and copy `target/release/lrlqip` to `npm/vendor/<platform>/` (for example `linux-x64`).
 
 ## The encoding
 

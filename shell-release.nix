@@ -1,8 +1,11 @@
 { lib, mkShell, rust-bin, zig, cargo-zigbuild, nodejs }:
 let
-  targets = builtins.fromJSON (builtins.readFile ./npm/scripts/targets.json);
+  rows = builtins.filter
+    (line: line != "" && !(lib.hasPrefix "#" line))
+    (lib.splitString "\n" (builtins.readFile ./scripts/targets.txt));
+  triples = map (line: builtins.head (lib.splitString " " line)) rows;
   toolchain = rust-bin.stable.latest.default.override {
-    targets = lib.unique (map (t: t.rust) (builtins.attrValues targets));
+    targets = lib.unique triples;
   };
 in
 mkShell {

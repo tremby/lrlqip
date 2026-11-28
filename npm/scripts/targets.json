@@ -1,7 +1,0 @@
-{
-	"linux-x64": { "rust": "x86_64-unknown-linux-musl", "exe": "lrlqip", "format": "elf", "machine": "x86_64" },
-	"linux-arm64": { "rust": "aarch64-unknown-linux-musl", "exe": "lrlqip", "format": "elf", "machine": "aarch64" },
-	"darwin-x64": { "rust": "x86_64-apple-darwin", "exe": "lrlqip", "format": "macho", "machine": "x86_64" },
-	"darwin-arm64": { "rust": "aarch64-apple-darwin", "exe": "lrlqip", "format": "macho", "machine": "aarch64" },
-	"win32-x64": { "rust": "x86_64-pc-windows-gnu", "exe": "lrlqip.exe", "format": "pe", "machine": "x86_64" }
-}
