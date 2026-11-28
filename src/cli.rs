@@ -1,0 +1,81 @@
+use crate::datafile::Format;
+use clap::{Parser, ValueEnum};
+use std::num::NonZeroUsize;
+use std::path::PathBuf;
+
+/// How to print results to stdout.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, ValueEnum)]
+pub enum OutFormat {
+	/// Just the integer; for exactly one image file
+	Plain,
+	Tsv,
+	Json,
+	Yaml,
+}
+
+impl OutFormat {
+	/// The keyed format to print, or `None` for plain.
+	pub fn keyed(self) -> Option<Format> {
+		match self {
+			OutFormat::Plain => None,
+			OutFormat::Tsv => Some(Format::Tsv),
+			OutFormat::Json => Some(Format::Json),
+			OutFormat::Yaml => Some(Format::Yaml),
+		}
+	}
+}
+
+/// Print the --lqip integer for images.
+///
+/// With one image file and no options, the output is just the integer.
+/// With several images or a directory, results are keyed by path: choose a stdout
+/// format with --format, or keep them in a datafile with --datafile, or both.
+#[derive(Parser)]
+#[command(
+	name = "lrlqip",
+	version,
+	after_help = "\
+Images with alpha channels are accepted as long as every pixel is at full
+opacity. A transparent image has no entry in the output or the datafile. With
+a single image and no options it exits with code 2 and prints nothing; in a
+multi-image run it is skipped, and any entry it had in the datafile is removed.
+
+A datafile maps each key to { lqip, hash, version }. An entry is reused if the
+SHA-256 of the image and the encoder's algorithm version are unchanged. Keys are
+paths with --strip leading segments removed and forward slashes. Entries for
+images that were not part of the run are left alone.
+
+Exit status: 0 on success, 1 if anything failed (other than transparency)."
+)]
+pub struct Cli {
+	/// Image files or directories (searched recursively for Jpeg and PNG files,
+	/// skipping names that start with a dot), or "-" to read one image from stdin
+	#[arg(value_name = "INPUT", required = true)]
+	pub inputs: Vec<PathBuf>,
+
+	/// Read this file if it exists and write it when done; JSON, YAML or TSV by extension
+	#[arg(short, long, value_name = "PATH")]
+	pub datafile: Option<PathBuf>,
+
+	/// Datafile format, overriding the extension
+	#[arg(long, value_name = "FORMAT", value_enum)]
+	pub datafile_format: Option<Format>,
+
+	/// Print results to stdout in this format. With --datafile nothing is printed without it
+	#[arg(short, long, value_name = "FORMAT", value_enum)]
+	pub format: Option<OutFormat>,
+
+	/// Remove this many leading path segments from keys
+	#[arg(long, value_name = "N", default_value_t = 0)]
+	pub strip: usize,
+
+	/// Recompute every image, ignoring what the datafile has
+	#[arg(long)]
+	pub force: bool,
+
+	/// Number of images to process at once; the default is the number of cores.
+	/// Each image being processed needs several times its decoded size in memory,
+	/// so lower this for very large images
+	#[arg(short, long, value_name = "N")]
+	pub jobs: Option<NonZeroUsize>,
+}
