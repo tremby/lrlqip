@@ -45,6 +45,8 @@ struct Stats {
 	failed: usize,
 	/// Entries removed by --clean
 	cleaned: usize,
+	/// Entries --clean would have removed, when it wasn't given
+	stale: usize,
 }
 
 fn entries(n: usize) -> String {
@@ -63,6 +65,9 @@ impl Stats {
 		line.push_str(&format!(", {} failed", self.failed));
 		if self.cleaned > 0 {
 			line.push_str(&format!(", {} cleaned", entries(self.cleaned)));
+		}
+		if self.stale > 0 {
+			line.push_str(&format!(", {} would be cleaned with --clean", entries(self.stale)));
 		}
 		line
 	}
@@ -177,21 +182,28 @@ fn try_run(cli: &Cli) -> Result<ExitCode, String> {
 		}
 	}
 
+	// Only entries beneath the directories given this time are candidates, and only if
+	// their image wasn't found. Everything else in the datafile is none of this run's business.
+	let found: HashSet<&str> = items.iter().map(|i| i.key.as_str()).collect();
+	let stale: Vec<String> = new
+		.keys()
+		.filter(|key| !found.contains(key.as_str()))
+		.filter(|key| dir_prefixes.iter().any(|prefix| keys::in_prefix(key, prefix)))
+		.cloned()
+		.collect();
 	if cli.clean {
-		// Only entries beneath the directories given this time are candidates, and only if
-		// their image wasn't found. Everything else in the datafile is none of this run's business.
-		let found: HashSet<&str> = items.iter().map(|i| i.key.as_str()).collect();
-		let stale: Vec<String> = new
-			.keys()
-			.filter(|key| !found.contains(key.as_str()))
-			.filter(|key| dir_prefixes.iter().any(|prefix| keys::in_prefix(key, prefix)))
-			.cloned()
-			.collect();
 		for key in stale {
 			new.remove(&key);
 			stats.cleaned += 1;
 			if !cli.quiet {
 				eprintln!("lrlqip: {key}: image not found; entry removed from the datafile");
+			}
+		}
+	} else {
+		stats.stale = stale.len();
+		if cli.verbose {
+			for key in &stale {
+				eprintln!("lrlqip: {key}: image not found; --clean would remove the entry");
 			}
 		}
 	}
