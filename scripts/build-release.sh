@@ -1,16 +1,19 @@
 #!/usr/bin/env bash
-# Builds the encoder for every platform in scripts/targets.txt, from this one
-# machine, using Zig as the linker (the crate has only pure-Rust dependencies).
+
+# Build the encoder for every platform in scripts/targets.txt,
+# from this one machine,
+# using Zig as the linker (the crate has only pure-Rust dependencies).
 #
-# For each platform it
-#   * puts the binary in npm/vendor/<platform>/, for the npm package, and
-#   * writes dist/lrlqip-<triple>-v<version>.tar.gz (.zip on Windows), holding the
-#     binary and the licence files, which have to travel with it.
+# For each platform:
+# - put the binary in npm/vendor/<platform>/, for the npm package, and
+# - write dist/lrlqip-<triple>-v<version>.tar.gz (.zip on Windows),
+#   holding the binary and the licence files, which have to travel with it.
 # dist/SHA256SUMS covers this version's archives. Nothing is published.
 #
-# Needs cargo-zigbuild, `zig` on PATH, GNU tar, zip (for Windows), and the Rust
-# standard library for each target (`rustup target add <triple>`, or the nix
-# release shell). Run from anywhere.
+# Needs cargo-zigbuild, `zig` on PATH, GNU tar, zip (for Windows),
+# and the Rust standard library for each target
+# (`rustup target add <triple>`, or the nix release shell).
+# Run from anywhere.
 
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -23,8 +26,9 @@ while read -r triple key exe _; do
 
 	flags=${RUSTFLAGS:-}
 	if [[ $triple == *windows-gnu ]]; then
-		# Rust's std links `synchronization`, which zig's bundled mingw-w64 lacks, so
-		# make a stand-in import library. (Breaks if this path contains spaces.)
+		# Rust's std links `synchronization`, which zig's bundled mingw-w64 lacks,
+		# so make a stand-in import library.
+		# (Breaks if this path contains spaces.)
 		stub=$PWD/target/winlibs
 		mkdir -p "$stub"
 		printf 'LIBRARY api-ms-win-core-synch-l1-2-0\nEXPORTS\nWaitOnAddress\nWakeByAddressAll\nWakeByAddressSingle\n' >"$stub/synchronization.def"
