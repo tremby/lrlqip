@@ -42,7 +42,7 @@ async function compileWith(css) {
 	return compiler.build([]);
 }
 
-test("default selector is the author's, with all declarations, in the base layer", async () => {
+test("default selector, with all declarations, in the base layer", async () => {
 	const css = await compileWith('@plugin "lrlqip/tailwind";');
 	assert.match(css, /@layer base/);
 	const got = ruleFor(css, want.selector);

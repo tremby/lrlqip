@@ -1,12 +1,5 @@
 "use strict";
 
-// Locates the prebuilt `lrlqip` binary for this platform.
-//
-// The binaries live in vendor/<platform>-<arch>/ and are built by
-// scripts/build-release.sh before the package is published. They are
-// statically linked where the platform allows, so there is no separate glibc
-// or musl variant on Linux.
-
 const fs = require("node:fs");
 const path = require("node:path");
 const { selector, declarations } = require("./declarations.cjs");

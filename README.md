@@ -108,7 +108,7 @@ and copy `target/release/lrlqip` to `npm/vendor/<platform>/` (for example `linux
 
 ## Fidelity to the original encoder
 
-The pipeline follows the author's current script:
+The pipeline follows Lean Rada's script as of the time of writing:
 dominant colour from a 4-colour MMCQ (every 10th pixel),
 then `gamma(2)` -> 3x2 Lanczos3 resize -> LAB sharpen(0.5) -> Oklab.
 The resize, shrink, sharpen and colour round-trip reproduce libvips (what sharp uses) byte for byte;

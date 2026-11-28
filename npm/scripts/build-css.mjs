@@ -72,7 +72,8 @@ export function scss({ selector, body }) {
 //
 //   @use "lrlqip/mixins" as lqip;
 //
-//   // The author's own selector (lazy-loaded images carrying --lqip):
+//   // The default selector
+//   // (lazy-loaded images carrying --lqip, plus a force mechanism):
 //   @include lqip.rule;
 //
 //   // Your selector:
@@ -106,7 +107,7 @@ export function cjs({ selector, declarations }) {
 	return `// GENERATED from lqip-decoder.css by scripts/build-css.mjs. Do not edit.
 "use strict";
 
-/** The author's selector. */
+/** The default selector. */
 const selector = ${JSON.stringify(selector)};
 
 /** The declarations of the decoder rule as a { property: value } object. */
