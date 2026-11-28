@@ -1,3 +1,9 @@
+// The key and scan modules are used by the multi-image runner, which comes later.
+#[allow(dead_code)]
+mod keys;
+#[allow(dead_code)]
+mod scan;
+
 use clap::Parser;
 use std::io::{Read, Write};
 use std::path::{Path, PathBuf};
