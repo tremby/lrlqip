@@ -1,6 +1,7 @@
-// The release platform table (../../scripts/targets.txt) and an executable
-// header check, shared by prepack and the tests. The binaries themselves are
-// built by ../../scripts/build-release.sh.
+// The release platform table (../../scripts/targets.txt)
+// and an executable header check,
+// shared by prepack and the tests.
+// The binaries themselves are built by ../../scripts/build-release.sh.
 
 import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";

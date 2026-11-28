@@ -1,7 +1,8 @@
 //! Finding images in a directory tree.
 //!
-//! The scan is recursive and sorted, follows symlinks, and skips names that start with
-//! a dot. Only Jpeg and PNG files are picked up, by extension.
+//! The scan is recursive and sorted, follows symlinks,
+//! and skips names that start with a dot.
+//! Only Jpeg and PNG files are picked up, by extension.
 
 use std::collections::BTreeSet;
 use std::ffi::OsStr;
@@ -37,9 +38,11 @@ pub fn scan_dir(dir: &Path) -> io::Result<Scan> {
 	Ok(scan)
 }
 
-/// `ancestors` holds the canonical paths of the directories being walked, outermost
-/// first. Only a directory that is its own ancestor is a cycle. The same directory
-/// reached by two different routes is walked twice, so each route gets its own keys.
+/// `ancestors` holds the canonical paths of the directories being walked,
+/// outermost first.
+/// Only a directory that is its own ancestor is a cycle.
+/// The same directory reached by two different routes is walked twice,
+/// so each route gets its own keys.
 fn walk(dir: &Path, ancestors: &mut Vec<PathBuf>, scan: &mut Scan) -> io::Result<()> {
 	let canonical = dir.canonicalize()?;
 	if ancestors.contains(&canonical) {

@@ -1,7 +1,8 @@
-// End to end: `npm pack`, install the tarball into a throwaway project, and
-// use it the way a web developer would. Needs a binary for this machine in
-// vendor/ (`cargo build --release`, then copy target/release/lrlqip to
-// npm/vendor/<platform>/); skips otherwise.
+// End to end: `npm pack`, install the tarball into a throwaway project,
+// and use it the way a web developer would.
+// Needs a binary for this machine in vendor/
+// (`cargo build --release`, then copy target/release/lrlqip to npm/vendor/<platform>/);
+// skips otherwise.
 
 import assert from "node:assert/strict";
 import { execFileSync, spawnSync } from "node:child_process";

@@ -316,7 +316,8 @@ fn the_datafile_format_can_be_given_explicitly() {
 
 // ---- freshness ----
 
-/// Replace the lqip of the entry for `key` in a TSV datafile, to tell later whether it was recomputed.
+/// Replace the lqip of the entry for `key` in a TSV datafile,
+/// to tell later whether it was recomputed.
 fn poison(s: &Site, file: &str, key: &str) {
 	let text = s.read(file);
 	let new: String = text

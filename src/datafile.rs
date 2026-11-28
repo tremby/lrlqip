@@ -1,4 +1,4 @@
-//! The datafile: a map from key to `{ lqip, hash, version }`, in JSON, YAML or TSV.
+//! The datafile: a map from key to `{ lqip, hash, version }`, in Json, Yaml or TSV.
 //!
 //! * `lqip` is the integer for the `--lqip` property.
 //! * `hash` is the SHA-256 of the image file's bytes, as 64 hex digits (what `sha256sum` prints).
@@ -6,9 +6,9 @@
 //!
 //! An entry is up to date only if both the hash and the version match.
 //!
-//! JSON and YAML files are a flat map sorted by key. TSV is headerless, with the columns
+//! Json and Yaml files are a flat map sorted by key. TSV is headerless, with the columns
 //! `key`, `lqip`, `hash`, `version`, one row per entry, sorted by key.
-//! Rewriting a hand-edited YAML file loses its comments.
+//! Rewriting a hand-edited Yaml file loses its comments.
 
 use sha2::{Digest, Sha256};
 use std::collections::BTreeMap;
@@ -120,9 +120,9 @@ fn make_entry(
 
 fn parse_json(text: &str) -> Result<Data, DataError> {
 	let value: serde_json::Value =
-		serde_json::from_str(text).map_err(|e| DataError(format!("invalid JSON: {e}")))?;
+		serde_json::from_str(text).map_err(|e| DataError(format!("invalid Json: {e}")))?;
 	let Some(map) = value.as_object() else {
-		return fail("expected a JSON object mapping keys to entries");
+		return fail("expected a Json object mapping keys to entries");
 	};
 	let mut data = Data::new();
 	for (key, v) in map {
@@ -145,14 +145,14 @@ fn parse_json(text: &str) -> Result<Data, DataError> {
 
 fn parse_yaml(text: &str) -> Result<Data, DataError> {
 	let docs =
-		YamlLoader::load_from_str(text).map_err(|e| DataError(format!("invalid YAML: {e}")))?;
+		YamlLoader::load_from_str(text).map_err(|e| DataError(format!("invalid Yaml: {e}")))?;
 	let doc = match docs.as_slice() {
 		[] | [Yaml::Null] => return Ok(Data::new()),
 		[doc] => doc,
-		_ => return fail("expected a single YAML document"),
+		_ => return fail("expected a single Yaml document"),
 	};
 	let Some(map) = doc.as_hash() else {
-		return fail("expected a YAML mapping of keys to entries");
+		return fail("expected a Yaml mapping of keys to entries");
 	};
 	let mut data = Data::new();
 	for (k, v) in map {
@@ -273,7 +273,7 @@ pub fn render_lqips(format: Format, pairs: &[(&str, i32)]) -> Result<String, Dat
 }
 
 fn json_string(s: &str) -> String {
-	serde_json::to_string(s).expect("a string is always valid JSON")
+	serde_json::to_string(s).expect("a string is always valid Json")
 }
 
 /// One member per line, so that changes show up cleanly in diffs.
@@ -290,7 +290,7 @@ fn emit_yaml(top: Hash) -> Result<String, DataError> {
 	let mut out = String::new();
 	YamlEmitter::new(&mut out)
 		.dump(&Yaml::Hash(top))
-		.map_err(|e| DataError(format!("can't write YAML: {e:?}")))?;
+		.map_err(|e| DataError(format!("can't write Yaml: {e:?}")))?;
 	out.push('\n');
 	Ok(out)
 }
@@ -328,7 +328,7 @@ mod tests {
 	use super::*;
 
 	const H1: &str = "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855";
-	// Strings that a YAML reader could take for numbers if they weren't quoted.
+	// Strings that a Yaml reader could take for numbers if they weren't quoted.
 	const H_DIGITS: &str = "0123456789012345678901234567890123456789012345678901234567890123";
 	const H_EXPONENT: &str = "0e12345678901234567890123456789012345678901234567890123456789012";
 

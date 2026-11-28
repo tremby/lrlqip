@@ -13,13 +13,15 @@ Every licence involved is permissive.
   copied verbatim apart from removing the site's `@layer base` wrapper
   and its indentation. The scheme and algorithm are from
   <https://leanrada.com/notes/css-only-lqip/>.
-- Licence: MIT. That repository's README states: "All code samples and
-  algorithms in blog posts are released under the MIT License", and reserves
-  everything else (site design, artwork, written content) as "(c) leanrada.com,
-  all rights reserved". The repository has no `LICENSE`/`LICENSE` file and the README
-  names no individual copyright holder, so the holder is given as it appears
-  there: (c) leanrada.com. Only the code and algorithm are used here; none of
-  the site's images, text or design.
+- Licence: MIT. That repository's README states:
+  "All code samples and algorithms in blog posts are released under the MIT License",
+  and reserves everything else (site design, artwork, written content)
+  as "(c) leanrada.com, all rights reserved".
+  The repository has no `LICENSE`/`LICENSE` file
+  and the README names no individual copyright holder,
+  so the holder is given as it appears there: (c) leanrada.com.
+  Only the code and algorithm are used here;
+  none of the site's images, text or design.
 
 ### `src/quant.rs`: colour quantiser (MMCQ)
 

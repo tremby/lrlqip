@@ -5,6 +5,41 @@ It prints one integer per image; `lqip-decoder.css` turns that integer back into
 
 ## Usage
 
+First, the encoder is used to produce one integer per image.
+
+- It can be called one image at a time, such as by a custom script:
+
+  ```sh
+  lrlqip assets/images/photo.png
+  ```
+
+- or it can be called over many images or directories at once
+  and automatically manage a file containing the results.
+
+  ```sh
+  lrlqip assets/images --datafile generated/lqips.json
+  ```
+
+You then use the integers output by the encoder in your HTML,
+and include the decoder CSS stylesheet
+(included with this project as [`lqip-decoder.css`](lqip-decoder.css))
+so that they can be rendered:
+
+```html
+<link rel="stylesheet" href="lqip-decoder.css">
+<img src="photo.jpg" loading="lazy" style="--lqip:-92437" width="300" height="225">
+```
+
+For web projects where it would be useful, an NPM package `lrlqip` exists
+which bundles the encoder binary, a thin JS wrapper around it,
+and the decoder in a few different forms.
+
+```sh
+npm install lrlqip
+```
+
+### Single image
+
 Given one image file, `lrlqip` prints the integer and nothing else:
 
 - `lrlqip photo.jpg` prints the integer, for example `-92437`
@@ -16,13 +51,11 @@ Exit status:
 - `2` the image has transparent pixels (nothing is printed; the scheme cannot represent alpha).
   An alpha channel that is fully opaque is fine.
 
-This form, its output and its exit statuses are stable:
-the meaning of the integer will not change as the tool grows.
-
 ### Many images
 
-Given several files, or any directory, `lrlqip` prints results keyed by path,
-so you choose a format with `-f`/`--format` (`tsv`, `json` or `yaml`),
+Given several files, or any number of directories,
+`lrlqip` prints results keyed by path.
+You choose a format with `-f`/`--format` (`tsv`, `json`, or `yaml`),
 or keep the results in a datafile, or both.
 
 ```sh
@@ -46,9 +79,9 @@ lrlqip -d lqip.json public/img
   The default is the number of cores.
   Each image being processed needs several times its decoded size in memory
   (about 300 MB for a 24 megapixel image), so lower this for very large images.
-  The output does not depend on it.
+  The output does not change based on it (though extra output on strerr via `--verbose` may).
 
-### The datafile
+### Writing results to a file
 
 `-d PATH`/`--datafile PATH` names a file to read, if it exists, and write when the run is done.
 Its format is chosen by extension: `.json`, `.yaml`/`.yml` or `.tsv`
@@ -64,8 +97,9 @@ Each entry holds the integer, the SHA-256 of the image file
 }
 ```
 
-YAML has the same shape. TSV is headerless, with the columns key, integer, hash, version.
-Rewriting a YAML file loses any comments in it.
+Yaml has the same shape. TSV is headerless,
+with the columns key, integer, hash, version.
+Rewriting a Yaml file loses any comments in it.
 A file that is already up to date is not rewritten.
 
 An entry is reused if the image's hash and the algorithm version both match,
@@ -84,7 +118,8 @@ A web application reads the file and writes `style="--lqip:<integer>"`.
 - An image with transparent pixels is skipped, gets no entry,
   and any entry it had before is removed.
   This does not affect the exit status.
-- Any other failure (unreadable, corrupt, unsupported) is reported on stderr and gives exit status `1`.
+- Any other failure (unreadable, corrupt, unsupported)
+  is reported on stderr and gives exit status `1`.
   The image's old entry is kept, and everything else is still processed and written.
 - Problems with the request itself (a missing input, a bad `--strip`, duplicate keys,
   a malformed datafile) abort before any work is done and leave the datafile untouched.
@@ -93,37 +128,22 @@ A web application reads the file and writes `style="--lqip:<integer>"`.
   `-v` names every image and what happened to it; `-q` silences everything except failures.
   Stdout only ever carries results.
 
-The integers output by the encoder are then used in HTML
-along with the decoder CSS stylesheet:
-
-```html
-<link rel="stylesheet" href="lqip-decoder.css">
-<img src="photo.jpg" loading="lazy" style="--lqip:-92437" width="300" height="225">
-```
-
-### With Nix
+## Usage with Nix
 
 - Run without installing: `nix run github:tremby/lrlqip`
-- In temporary shell: `nix shell github:tremby/lrlqip` then `lrlqip`
+- In a temporary shell: `nix shell github:tremby/lrlqip` then `lrlqip`
 - Install to Nix profile: `nix profile install github:tremby/lrlqip`
-- NixOS: add flake to your `flake.nix` as usual, then `lrlqip`
+- NixOS: add flake to your `flake.nix` as usual and add it to your packages,
+  then `lrlqip`
 - Development: check out the repo, then `nix develop`,
   then use standard Rust tools as below
 
-### Building with the Rust toolchain
+## Building with the Rust toolchain
 
 - Make a build: `cargo build --release`;
   the binary will then be at `target/release/lrlqip`
 
-## Decoder stylesheet
-
-A suitable stylesheet is included as [`lqip-decoder.css`](lqip-decoder.css),
-which can be copied to your project.
-As written, placeholders apply to `loading=lazy`, `preload=none`, or `.force-lqip` elements
-carrying `--lqip:` in their inline style.
-It needs modern CSS (`mod()`/`round()`, relative colour syntax, `oklab()`, `background-blend-mode`).
-
-## npm package
+## NPM package
 
 `npm/` is a package, also called `lrlqip`, for web projects.
 It bundles prebuilt binaries (`npx lrlqip photo.jpg`)
@@ -131,7 +151,7 @@ and the decoder as plain CSS, Sass mixins, a Tailwind 4 plugin and a JS module,
 so the selector can be chosen by the developer.
 See [`npm/README.md`](npm/README.md) for usage.
 
-### Building and publishing
+## Preparing releases
 
 From Nix:
 
@@ -148,27 +168,6 @@ npm publish
 cd ..
 gh release create <version> dist/*
 ```
-
-Cross builds from Linux print some warnings that can be ignored:
-
-- Linux targets: `ignoring deprecated linker optimization setting "1"`.
-  rustc passes `-Wl,-O1`; zig's linker ignores it.
-- macOS targets: `invoking "xcrun" ... to find MacOSX.sdk failed`.
-  rustc looks for Apple's SDK, which a Linux machine doesn't have.
-  Zig links against its own libSystem stubs instead, so the link succeeds;
-  the real test is running the binary on a Mac.
-
-For the Windows target the script generates a small `libsynchronization.a` with `zig dlltool`,
-because Rust's standard library links it and zig's bundled mingw-w64 doesn't provide it.
-
-The cross-built binaries can't be run on the build machine.
-Before publishing, install the packed tarball (or unpack an archive) on a machine of each kind
-and run it on an image.
-Downloaded macOS binaries are not signed or notarized,
-so Gatekeeper may block one that was fetched in a browser (npm installs and `curl` are not affected).
-
-For the npm pack test on this machine only, `cargo build --release`
-and copy `target/release/lrlqip` to `npm/vendor/<platform>/` (for example `linux-x64`).
 
 ## The encoding
 

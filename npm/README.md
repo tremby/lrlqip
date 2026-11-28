@@ -18,31 +18,33 @@ and the **decoder** (CSS, in the form that suits your project).
 ## Encoder
 
 Basic use: `npx lrlqip photo.jpg` prints the integer for one image.
+You could use this for each image as part of a build script
+or your application logic.
 
-For a whole folder of images, keep the results in a datafile
-that your templates or build can read:
+Alternatively you can pass in multiple images or any number of directories.
+If you do this you need to either specify a stdout format with `--format`,
+or a datafile with `-d`/`--datafile`, or both.
 
 ```sh
 npx lrlqip --strip 1 -d lqip.json public/img
 ```
 
-Only new and changed images are encoded on later runs,
-and images are processed in parallel.
-The datafile is JSON, YAML or TSV, chosen by extension.
+If a datafile is given,
+only new and changed images are processed on later runs.
+The datafile is Json, Yaml, or TSV, chosen by extension by default.
 See the output of the `--help` flag
 or [the encoder's readme](https://github.com/tremby/lrlqip#readme)
-for full details: keys and `--strip`, `--clean`, `--format`, and how failures
-and transparent images are handled.
-
-The meaning of the printed integer will not change as the command line grows:
-`lrlqip photo.jpg` always prints just the integer,
-and the exit statuses (0 ok, 1 error, 2 transparent) stay as they are.
+for full details and more options,
+including keys and `--strip`, `--clean`, `--format`,
+and how failures and transparent images are handled.
 
 Binaries are bundled for linux-x64, linux-arm64,
 darwin-x64, darwin-arm64,
 and win32-x64 (Windows on ARM uses the x64 binary under emulation).
 Nothing is downloaded at install time.
 Elsewhere, build the Rust crate yourself and set `LRLQIP_BINARY` to its path.
+
+### Examples
 
 From a build script:
 
@@ -104,8 +106,7 @@ To change the default selector for the module:
 @include lqip.rule;
 ```
 
-Sass's own `pkg:` importer (`@use "pkg:lrlqip/mixins"`, Sass 1.71+) and a `node_modules` load path both work.
-The package's export map also carries `sass` and `style` conditions, for resolvers that look for them.
+Or you can use Sass's own `pkg:` importer (`@use "pkg:lrlqip/mixins"`, Sass 1.71+).
 
 ### Tailwind CSS
 

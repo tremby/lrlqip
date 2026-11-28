@@ -33,10 +33,10 @@ pub mod layout {
 /// Version of the encoding algorithm, stored alongside each cached value.
 ///
 /// Bump this whenever the integer produced for the same pixels could change:
-/// a quantisation fix, a different sharpen sigma, or a dependency upgrade that
-/// changes decoded pixels (such as the JPEG decoder). Ordinary releases leave it
-/// alone so cached values stay valid. If the golden tests need new expectations,
-/// that is the prompt to bump it.
+/// a quantisation fix, a different sharpen sigma,
+/// or a dependency upgrade that changes decoded pixels (such as the JPEG decoder).
+/// Ordinary releases leave it alone so cached values stay valid.
+/// If the golden tests need new expectations, that is the prompt to bump it.
 pub const ALGORITHM_VERSION: u32 = 1;
 
 mod color;
@@ -162,7 +162,8 @@ pub fn encode_rgb(rgb: &[[u8; 3]], w: usize, h: usize) -> Result<Encoded, Error>
 	})
 }
 
-/// Encode a decoded image. Fails with `Error::Transparent` if any pixel is not fully opaque.
+/// Encode a decoded image.
+/// Fails with `Error::Transparent` if any pixel is not fully opaque.
 pub fn encode_image(img: &DynamicImage) -> Result<Encoded, Error> {
 	if img.color().has_alpha() && img.to_rgba8().pixels().any(|p| p.0[3] != 255) {
 		return Err(Error::Transparent);

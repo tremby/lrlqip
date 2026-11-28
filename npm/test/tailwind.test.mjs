@@ -14,8 +14,8 @@ const norm = (s) => s.replace(/\s+/g, " ").replace(/\s*([(),/{};:])\s*/g, "$1").
 const normalised = (declarations) => declarations.map(([p, v]) => [p, norm(v)]);
 
 /**
- * The rule in `css` whose selector is `selector`, parsed. Compared with
- * whitespace normalised: Tailwind pretty-prints and may re-space selectors.
+ * The rule in `css` whose selector is `selector`, parsed.
+ * Compared with whitespace normalised: Tailwind pretty-prints and may re-space selectors.
  */
 function ruleFor(css, selector) {
 	for (let open = css.indexOf("{"); open >= 0; open = css.indexOf("{", open + 1)) {
