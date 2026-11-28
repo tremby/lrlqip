@@ -717,3 +717,39 @@ fn quiet_and_verbose_conflict() {
 	assert_eq!(code(&o), 1);
 	assert_eq!(out(&o), "");
 }
+
+#[test]
+fn without_clean_the_summary_counts_the_entries_clean_would_remove() {
+	let s = Site::new();
+	s.put("public/img/a.png", &png(1));
+	seed_datafile(&s, &["img/old.png", "img/older.png", "img2/other.png", "fonts/b.png"]);
+	let before = s.read("lqip.tsv");
+
+	let args = ["--strip", "1", "-d", "lqip.tsv", "public/img"];
+	let o = s.run(&args);
+	assert_eq!(code(&o), 0, "{}", err(&o));
+	// only the two beneath img/ count; the others are outside this run's inputs
+	assert_eq!(
+		err(&o).lines().last().unwrap(),
+		"lrlqip: 1 computed, 0 skipped, 0 transparent, 0 failed, 2 entries would be cleaned with --clean"
+	);
+	// nothing was removed
+	assert!(s.read("lqip.tsv").contains("img/old.png"));
+	assert!(before.lines().all(|l| s.read("lqip.tsv").contains(l)));
+	// not named unless verbose
+	assert!(!err(&o).contains("older.png"));
+
+	let o = s.run(&[&["-v"][..], &args].concat());
+	assert!(err(&o).contains("img/older.png: image not found"), "{}", err(&o));
+
+	let o = s.run(&[&["-q"][..], &args].concat());
+	assert_eq!(err(&o), "");
+}
+
+#[test]
+fn nothing_stale_means_nothing_extra_in_the_summary() {
+	let s = Site::new();
+	s.put("a.png", &png(1));
+	let o = s.run(&["-d", "lqip.tsv", "."]);
+	assert!(!err(&o).contains("clean"), "{}", err(&o));
+}
