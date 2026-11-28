@@ -30,6 +30,15 @@ pub mod layout {
 	pub const AB_OFFSET: f64 = 0.35;
 }
 
+/// Version of the encoding algorithm, stored alongside each cached value.
+///
+/// Bump this whenever the integer produced for the same pixels could change:
+/// a quantisation fix, a different sharpen sigma, or a dependency upgrade that
+/// changes decoded pixels (such as the JPEG decoder). Ordinary releases leave it
+/// alone so cached values stay valid. If the golden tests need new expectations,
+/// that is the prompt to bump it.
+pub const ALGORITHM_VERSION: u32 = 1;
+
 mod color;
 mod quant;
 mod resample;
