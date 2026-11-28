@@ -73,7 +73,8 @@ impl Site {
 			.stderr(Stdio::piped())
 			.spawn()
 			.unwrap();
-		child.stdin.take().unwrap().write_all(input).unwrap();
+		// The binary may exit without reading stdin (on a usage error), which is a broken pipe here.
+		let _ = child.stdin.take().unwrap().write_all(input);
 		child.wait_with_output().unwrap()
 	}
 	fn path(&self) -> &Path {
@@ -510,4 +511,209 @@ fn output_does_not_depend_on_the_number_of_jobs() {
 	assert_eq!(s.read("one.json"), s.read("many.json"));
 	assert_eq!(out(&one).lines().count(), 14);
 	assert_eq!(code(&s.run(&["-j", "0", "-f", "tsv", "img"])), 1);
+}
+
+// ---- --clean ----
+
+const FAKE_HASH: &str = "0000000000000000000000000000000000000000000000000000000000000000";
+
+/// A TSV datafile whose entries are all for images that might not exist.
+fn seed_datafile(s: &Site, keys: &[&str]) {
+	let mut text = String::new();
+	for k in keys {
+		text.push_str(&format!("{k}\t5\t{FAKE_HASH}\t{}\n", lrlqip::ALGORITHM_VERSION));
+	}
+	s.put("lqip.tsv", text.as_bytes());
+}
+
+fn keys_in(s: &Site, file: &str) -> Vec<String> {
+	s.read(file).lines().map(|l| l.split('\t').next().unwrap().to_string()).collect()
+}
+
+#[test]
+fn clean_removes_missing_images_beneath_the_given_directories_only() {
+	let s = Site::new();
+	s.put("public/img/a.png", &png(1));
+	seed_datafile(&s, &["img/old.png", "img/sub/older.png", "img2/other.png", "fonts/b.png"]);
+
+	// without --clean nothing is removed
+	assert_eq!(code(&s.run(&["--strip", "1", "-d", "lqip.tsv", "public/img"])), 0);
+	assert_eq!(keys_in(&s, "lqip.tsv").len(), 5);
+
+	let o = s.run(&["--strip", "1", "--clean", "-d", "lqip.tsv", "public/img"]);
+	assert_eq!(code(&o), 0, "{}", err(&o));
+	assert_eq!(keys_in(&s, "lqip.tsv"), ["fonts/b.png", "img/a.png", "img2/other.png"]);
+	assert!(err(&o).contains("img/old.png") && err(&o).contains("img/sub/older.png"), "{}", err(&o));
+	assert!(!err(&o).contains("fonts/b.png"));
+	assert!(err(&o).contains("2 entries cleaned"), "{}", err(&o));
+}
+
+#[test]
+fn clean_with_an_empty_prefix_covers_the_whole_datafile() {
+	let s = Site::new();
+	s.put("img/a.png", &png(1));
+	seed_datafile(&s, &["gone.png", "fonts/b.png"]);
+	// --strip 1 consumes "img", so its keys have no prefix
+	let o = s.run(&["--strip", "1", "--clean", "-d", "lqip.tsv", "img"]);
+	assert_eq!(code(&o), 0, "{}", err(&o));
+	assert_eq!(keys_in(&s, "lqip.tsv"), ["a.png"]);
+}
+
+#[test]
+fn clean_given_only_a_file_removes_nothing_else() {
+	let s = Site::new();
+	s.put("a.png", &png(1));
+	seed_datafile(&s, &["gone.png"]);
+	assert_eq!(code(&s.run(&["--clean", "-d", "lqip.tsv", "a.png"])), 0);
+	assert_eq!(keys_in(&s, "lqip.tsv"), ["a.png", "gone.png"]);
+}
+
+#[test]
+fn clean_in_an_empty_directory_removes_its_entries() {
+	let s = Site::new();
+	fs::create_dir(s.path().join("img")).unwrap();
+	seed_datafile(&s, &["img/old.png", "other/keep.png"]);
+	assert_eq!(code(&s.run(&["--clean", "-d", "lqip.tsv", "img"])), 0);
+	assert_eq!(keys_in(&s, "lqip.tsv"), ["other/keep.png"]);
+}
+
+#[test]
+fn clean_never_removes_the_entry_of_an_image_that_failed() {
+	let s = Site::new();
+	s.put("img/bad.png", b"junk");
+	seed_datafile(&s, &["img/bad.png"]);
+	let o = s.run(&["--clean", "-d", "lqip.tsv", "img"]);
+	assert_eq!(code(&o), 1);
+	assert_eq!(keys_in(&s, "lqip.tsv"), ["img/bad.png"]);
+}
+
+#[test]
+fn clean_with_a_missing_directory_aborts_and_leaves_the_datafile_alone() {
+	let s = Site::new();
+	seed_datafile(&s, &["img/old.png"]);
+	let before = s.read("lqip.tsv");
+	let o = s.run(&["--clean", "-d", "lqip.tsv", "img"]);
+	assert_eq!(code(&o), 1);
+	assert_eq!(s.read("lqip.tsv"), before);
+}
+
+#[test]
+fn clean_needs_a_datafile() {
+	let s = Site::new();
+	s.put("a.png", &png(1));
+	let o = s.run(&["--clean", "-f", "tsv", "a.png"]);
+	assert_eq!(code(&o), 1);
+	assert_eq!(out(&o), "");
+}
+
+// ---- stats, --quiet and --verbose ----
+
+#[test]
+fn the_stats_line_counts_what_happened() {
+	let s = Site::new();
+	s.put("img/a.png", &png(1));
+	s.put("img/b.png", &png(2));
+	s.put("img/clear.png", &transparent_png());
+	s.put("img/bad.png", b"junk");
+
+	let o = s.run(&["-d", "lqip.tsv", "img"]);
+	assert_eq!(code(&o), 1);
+	let lines: Vec<String> = err(&o).lines().map(String::from).collect();
+	assert_eq!(lines.last().unwrap(), "lrlqip: 2 computed, 0 skipped, 1 transparent, 1 failed");
+
+	s.put("img/b.png", &png(9));
+	let o = s.run(&["-d", "lqip.tsv", "img"]);
+	assert_eq!(err(&o).lines().last().unwrap(), "lrlqip: 1 computed, 1 skipped, 1 transparent, 1 failed");
+}
+
+#[test]
+fn the_stats_line_mentions_removed_and_cleaned_entries() {
+	let s = Site::new();
+	s.put("img/a.png", &png(1));
+	s.put("img/b.png", &png(2));
+	assert_eq!(code(&s.run(&["-d", "lqip.tsv", "img"])), 0);
+	s.put("img/b.png", &transparent_png());
+	fs::remove_file(s.path().join("img/a.png")).unwrap();
+	s.put("img/c.png", &png(3));
+	let o = s.run(&["-d", "lqip.tsv", "--clean", "img"]);
+	assert_eq!(code(&o), 0);
+	assert_eq!(
+		err(&o).lines().last().unwrap(),
+		"lrlqip: 1 computed, 0 skipped, 1 transparent (1 entry removed), 0 failed, 1 entry cleaned"
+	);
+}
+
+#[test]
+fn stats_go_to_stderr_and_never_to_stdout() {
+	let s = Site::new();
+	s.put("a.png", &png(1));
+	let o = s.run(&["-f", "tsv", "a.png"]);
+	assert_eq!(out(&o), format!("a.png\t{}\n", lqip_of(&png(1))));
+	assert!(err(&o).contains("1 computed"));
+}
+
+#[test]
+fn the_single_image_mode_prints_no_stats() {
+	let s = Site::new();
+	s.put("a.png", &png(1));
+	assert_eq!(err(&s.run(&["a.png"])), "");
+}
+
+#[test]
+fn quiet_silences_everything_but_failures() {
+	let s = Site::new();
+	s.put("img/a.png", &png(1));
+	s.put("img/b.png", &png(2));
+	assert_eq!(code(&s.run(&["-d", "lqip.tsv", "img"])), 0);
+	s.put("img/b.png", &transparent_png());
+	seed_datafile_extra(&s);
+	let o = s.run(&["-q", "--clean", "-d", "lqip.tsv", "img"]);
+	assert_eq!(code(&o), 0);
+	assert_eq!(err(&o), "");
+	// the work was still done
+	assert_eq!(keys_in(&s, "lqip.tsv"), ["img/a.png"]);
+
+	s.put("img/bad.png", b"junk");
+	let o = s.run(&["-q", "-d", "lqip.tsv", "img"]);
+	assert_eq!(code(&o), 1);
+	assert!(err(&o).contains("bad.png"));
+	assert_eq!(err(&o).lines().count(), 1, "{}", err(&o));
+}
+
+/// Add an entry for an image that doesn't exist, for --clean to find.
+fn seed_datafile_extra(s: &Site) {
+	let mut text = s.read("lqip.tsv");
+	text.push_str(&format!("img/gone.png\t5\t{FAKE_HASH}\t1\n"));
+	fs::write(s.path().join("lqip.tsv"), text).unwrap();
+}
+
+#[test]
+fn verbose_names_every_image_and_what_happened() {
+	let s = Site::new();
+	s.put("img/a.png", &png(1));
+	s.put("img/clear.png", &transparent_png());
+	let o = s.run(&["-v", "-d", "lqip.tsv", "img"]);
+	assert_eq!(code(&o), 0);
+	assert!(err(&o).contains("img/a.png: computed"), "{}", err(&o));
+	assert!(err(&o).contains("img/clear.png: transparent"), "{}", err(&o));
+	let o = s.run(&["-v", "-d", "lqip.tsv", "img"]);
+	assert!(err(&o).contains("img/a.png: up to date"), "{}", err(&o));
+}
+
+#[test]
+fn transparent_images_are_only_named_when_verbose() {
+	let s = Site::new();
+	s.put("img/clear.png", &transparent_png());
+	let o = s.run(&["-d", "lqip.tsv", "img"]);
+	assert!(!err(&o).contains("clear.png"), "{}", err(&o));
+	assert!(err(&o).contains("1 transparent"));
+}
+
+#[test]
+fn quiet_and_verbose_conflict() {
+	let s = Site::new();
+	s.put("a.png", &png(1));
+	let o = s.run(&["-q", "-v", "-f", "tsv", "a.png"]);
+	assert_eq!(code(&o), 1);
+	assert_eq!(out(&o), "");
 }

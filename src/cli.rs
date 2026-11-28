@@ -43,7 +43,11 @@ multi-image run it is skipped, and any entry it had in the datafile is removed.
 A datafile maps each key to { lqip, hash, version }. An entry is reused if the
 SHA-256 of the image and the encoder's algorithm version are unchanged. Keys are
 paths with --strip leading segments removed and forward slashes. Entries for
-images that were not part of the run are left alone.
+images that were not part of the run are left alone, even with --clean, which
+only removes entries beneath the directories given as inputs whose images are
+no longer there.
+
+Progress and problems go to stderr, never stdout. Failures are always shown.
 
 Exit status: 0 on success, 1 if anything failed (other than transparency)."
 )]
@@ -72,6 +76,18 @@ pub struct Cli {
 	/// Recompute every image, ignoring what the datafile has
 	#[arg(long)]
 	pub force: bool,
+
+	/// Remove datafile entries beneath the given directories whose images are gone
+	#[arg(long)]
+	pub clean: bool,
+
+	/// Name every image and what happened to it
+	#[arg(short, long, conflicts_with = "quiet")]
+	pub verbose: bool,
+
+	/// Print only failures: no summary, notices or warnings
+	#[arg(short, long)]
+	pub quiet: bool,
 
 	/// Number of images to process at once; the default is the number of cores.
 	/// Each image being processed needs several times its decoded size in memory,
