@@ -1,40 +1,45 @@
-"use strict";
+// The encoder side of the package: finding the native `lrlqip` binary.
+// This is Node only and is built as CommonJS (see scripts/build.mjs);
+// the decoder, which can end up in browser bundles, lives in its own module.
 
-const fs = require("node:fs");
-const path = require("node:path");
-const { selector, declarations } = require("./declarations.cjs");
+import * as fs from "node:fs";
+import * as path from "node:path";
 
 /** Platforms with a bundled binary, as `${process.platform}-${process.arch}`. */
-const supportedPlatforms = ["linux-x64", "linux-arm64", "darwin-x64", "darwin-arm64", "win32-x64"];
+export const supportedPlatforms = ["linux-x64", "linux-arm64", "darwin-x64", "darwin-arm64", "win32-x64"] as const;
 
 /** Binaries to try for a platform, best first. */
-function candidates(platform, arch) {
+function candidates(platform: string, arch: string): string[] {
 	const key = `${platform}-${arch}`;
 	// Windows on ARM runs x64 binaries under emulation.
 	if (key === "win32-arm64") return [key, "win32-x64"];
 	return [key];
 }
 
+export interface BinaryPathOptions {
+	platform?: string;
+	arch?: string;
+	env?: NodeJS.ProcessEnv;
+	vendorDir?: string;
+}
+
 /**
  * Absolute path of the `lrlqip` executable for this machine.
  * Set `LRLQIP_BINARY` to use a binary of your own instead.
  *
- * The `platform`, `arch`, `env` and `vendorDir` options exist for testing.
- *
- * @param {{ platform?: string, arch?: string, env?: NodeJS.ProcessEnv, vendorDir?: string }} [options]
- * @returns {string}
+ * The options exist for testing.
  */
-function binaryPath({
+export function binaryPath({
 	platform = process.platform,
 	arch = process.arch,
 	env = process.env,
-	vendorDir = path.join(__dirname, "vendor"),
-} = {}) {
+	// This file is dist/cjs/encoder.js
+	vendorDir = path.join(__dirname, "..", "..", "vendor"),
+}: BinaryPathOptions = {}): string {
 	if (env.LRLQIP_BINARY) return env.LRLQIP_BINARY;
 
 	const exe = platform === "win32" ? "lrlqip.exe" : "lrlqip";
-	const tried = candidates(platform, arch);
-	for (const key of tried) {
+	for (const key of candidates(platform, arch)) {
 		const file = path.join(vendorDir, key, exe);
 		if (fs.existsSync(file)) {
 			makeExecutable(file, platform);
@@ -48,7 +53,7 @@ function binaryPath({
 }
 
 /** Some package managers and extractors drop the executable bit; put it back. */
-function makeExecutable(file, platform) {
+function makeExecutable(file: string, platform: string): void {
 	if (platform === "win32") return;
 	try {
 		fs.accessSync(file, fs.constants.X_OK);
@@ -60,5 +65,3 @@ function makeExecutable(file, platform) {
 		}
 	}
 }
-
-module.exports = { binaryPath, supportedPlatforms, selector, declarations };

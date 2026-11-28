@@ -3,7 +3,8 @@
 // It makes the package directory complete and refuses to continue if it is not:
 //
 // 1. the npm version matches the crate version in ../Cargo.toml
-// 2. the CSS-derived files are regenerated from ../lqip-decoder.css
+// 2. the CSS-derived files are regenerated from ../lqip-decoder.css,
+//    and the TypeScript is compiled into dist/ (see build.mjs)
 // 3. LICENCE and THIRD-PARTY-NOTICES.md are copied in
 //    (the notices must travel with the stylesheet and the encoder)
 // 4. every supported platform has an executable binary in vendor/
@@ -14,7 +15,7 @@
 import { copyFileSync, existsSync, readFileSync, statSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { build as buildCss } from "./build-css.mjs";
+import { build } from "./build.mjs";
 import { identify, readTargets } from "./targets.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
@@ -32,8 +33,8 @@ if (!cargoVersion)
 else if (cargoVersion !== npmVersion)
 	problems.push(`npm/package.json is ${npmVersion} but Cargo.toml is ${cargoVersion}; bump both together`);
 
-// 2. generated CSS files
-buildCss();
+// 2. generated files
+build();
 
 // 3. licence files
 for (const file of ["LICENCE", "THIRD-PARTY-NOTICES.md"])

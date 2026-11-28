@@ -6,7 +6,7 @@
 // so the CLI behaves exactly like the Rust one.
 
 const { spawnSync } = require("node:child_process");
-const { binaryPath } = require("../index.js");
+const { binaryPath } = require("../dist/cjs/encoder.js");
 
 let binary;
 try {

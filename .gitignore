@@ -10,4 +10,5 @@
 /npm/THIRD-PARTY-NOTICES.md
 /npm/lqip-decoder.css
 /npm/mixins.scss
-/npm/declarations.cjs
+/npm/dist
+/npm/src/decoder.ts

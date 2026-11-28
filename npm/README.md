@@ -50,7 +50,7 @@ From a build script:
 
 ```js
 import { execFileSync } from "node:child_process";
-import { binaryPath } from "lrlqip";
+import { binaryPath } from "lrlqip/encoder";
 
 const lqip = Number(execFileSync(binaryPath(), [file], { encoding: "utf8" }));
 ```
@@ -122,6 +122,12 @@ The plugin needs Tailwind 4 and adds the decoder to the `base` layer.
 For CSS-in-JS and other tooling:
 
 ```js
-import { selector, declarations } from "lrlqip";
+import { selector, declarations } from "lrlqip/decoder";
 // declarations: { "--lqip-ca": "mod(round(down, …), 4)", …, "background-image": "…" }
 ```
+
+This module imports nothing, so it is safe to use in code that ends up in a browser bundle.
+The package has two entry points, `lrlqip/decoder` (this)
+and `lrlqip/encoder` (for build scripts, Node only),
+and no root export, so that using one never pulls in the other.
+Both work as ES modules and as CommonJS, and come with TypeScript types.

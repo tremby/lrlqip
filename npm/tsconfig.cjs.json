@@ -1,0 +1,8 @@
+{
+	"extends": "./tsconfig.json",
+	"compilerOptions": {
+		"module": "nodenext",
+		"outDir": "dist/cjs"
+	},
+	"include": ["src/encoder.ts", "src/decoder.ts"]
+}

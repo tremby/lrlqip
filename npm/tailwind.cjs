@@ -9,7 +9,7 @@
 //   <img class="lqip" style="--lqip:-92437" ...>
 
 const plugin = require("tailwindcss/plugin");
-const { selector: defaultSelector, declarations } = require("./declarations.cjs");
+const { selector: defaultSelector, declarations } = require("./dist/cjs/decoder.js");
 
 module.exports = plugin.withOptions(
 	(options = {}) =>

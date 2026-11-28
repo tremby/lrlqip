@@ -98,9 +98,15 @@ describe("packed and installed", { skip: !haveBinary && `no vendor/${hostKey} bi
 	test("the tarball contains what it should and nothing else", () => {
 		for (const wanted of [
 			"package.json",
-			"index.js",
 			"tailwind.cjs",
-			"declarations.cjs",
+			"dist/cjs/encoder.js",
+			"dist/cjs/encoder.d.ts",
+			"dist/cjs/decoder.js",
+			"dist/cjs/decoder.d.ts",
+			"dist/esm/encoder.js",
+			"dist/esm/encoder.d.ts",
+			"dist/esm/decoder.js",
+			"dist/esm/decoder.d.ts",
 			"lqip-decoder.css",
 			"mixins.scss",
 			"LICENCE",
@@ -110,7 +116,7 @@ describe("packed and installed", { skip: !haveBinary && `no vendor/${hostKey} bi
 		]) {
 			assert.ok(files.includes(wanted), `missing ${wanted}; got ${files.join(", ")}`);
 		}
-		for (const path of files) assert.ok(!/^(scripts|test|node_modules)\//.test(path), `should not ship ${path}`);
+		for (const path of files) assert.ok(!/^(scripts|test|src|node_modules)\//.test(path), `should not ship ${path}`);
 	});
 
 	test("the shipped stylesheet is the repository's, verbatim", () => {
@@ -118,18 +124,48 @@ describe("packed and installed", { skip: !haveBinary && `no vendor/${hostKey} bi
 	});
 
 	test("every documented import path resolves", () => {
-		for (const path of ["lrlqip", "lrlqip/tailwind", "lrlqip/lqip-decoder.css", "lrlqip/mixins.scss", "lrlqip/package.json"]) {
+		for (const path of ["lrlqip/encoder", "lrlqip/decoder", "lrlqip/tailwind", "lrlqip/lqip-decoder.css", "lrlqip/mixins.scss", "lrlqip/package.json"]) {
 			assert.ok(requireFromProject.resolve(path), path);
 		}
 		assert.throws(() => requireFromProject.resolve("lrlqip/scripts/build-css.mjs"), "internals are not exported");
 	});
 
-	test("an ES module can import the named exports", async () => {
-		const mod = await import(pathToFileURL(requireFromProject.resolve("lrlqip")).href);
-		assert.equal(typeof mod.binaryPath, "function");
-		assert.equal(typeof mod.selector, "string");
-		assert.equal(Object.keys(mod.declarations).length, 22);
-		assert.ok(existsSync(mod.binaryPath()));
+	test("there is no root export, so importing the package never loads both halves", () => {
+		assert.throws(() => requireFromProject.resolve("lrlqip"));
+	});
+
+	/** Run a module of `source` in the project and return what it printed as JSON. */
+	const runModule = (name, source) => {
+		const file = join(project, name);
+		writeFileSync(file, source);
+		const result = spawnSync(process.execPath, [file], { encoding: "utf8", cwd: project });
+		assert.equal(result.status, 0, result.stderr);
+		return JSON.parse(result.stdout);
+	};
+
+	test("the encoder and decoder can be imported as ES modules", () => {
+		const got = runModule(
+			"esm.mjs",
+			`import { binaryPath } from "lrlqip/encoder";
+			import { selector, declarations } from "lrlqip/decoder";
+			import { existsSync } from "node:fs";
+			console.log(JSON.stringify({ exists: existsSync(binaryPath()), selector, count: Object.keys(declarations).length }));`,
+		);
+		assert.deepEqual(got.exists, true);
+		assert.equal(typeof got.selector, "string");
+		assert.equal(got.count, 22);
+	});
+
+	test("the encoder and decoder can be required as CommonJS", () => {
+		const got = runModule(
+			"cjs.cjs",
+			`const { binaryPath } = require("lrlqip/encoder");
+			const { selector, declarations } = require("lrlqip/decoder");
+			console.log(JSON.stringify({ exists: require("node:fs").existsSync(binaryPath()), selector, count: Object.keys(declarations).length }));`,
+		);
+		assert.deepEqual(got.exists, true);
+		assert.equal(typeof got.selector, "string");
+		assert.equal(got.count, 22);
 	});
 
 	describe("cli", () => {

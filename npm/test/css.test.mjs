@@ -43,10 +43,19 @@ test("parse refuses a stylesheet shape the generators cannot handle", () => {
 	assert.throws(() => parse("no rule here"), /no rule/);
 });
 
-test("declarations.cjs carries the same selector and declarations", () => {
-	const mod = require("../declarations.cjs");
-	assert.equal(mod.selector, parsed.selector);
-	assert.deepEqual(Object.entries(mod.declarations), parsed.declarations);
+test("the built decoder modules carry the same selector and declarations, in CJS and ESM", async () => {
+	const esm = await import("../dist/esm/decoder.js");
+	for (const mod of [require("../dist/cjs/decoder.js"), esm]) {
+		assert.equal(mod.selector, parsed.selector);
+		assert.deepEqual(Object.entries(mod.declarations), parsed.declarations);
+	}
+});
+
+test("the decoder modules import nothing, so they are safe in a browser bundle", () => {
+	for (const file of ["cjs", "esm"]) {
+		const code = readFileSync(join(root, "dist", file, "decoder.js"), "utf8");
+		assert.ok(!/\brequire\(|^\s*import\s/m.test(code), `${file}/decoder.js has an import`);
+	}
 });
 
 test("sass: `rule` with no argument reproduces the full stylesheet", () => {
