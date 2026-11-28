@@ -141,9 +141,10 @@ fn try_run(cli: &Cli) -> Result<ExitCode, String> {
 	let existed = old.is_some();
 	let old = old.unwrap_or_default();
 
-	let jobs = cli.jobs.map(|n| n.get()).unwrap_or_else(|| {
-		std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1)
-	});
+	let jobs = cli
+		.jobs
+		.map(|n| n.get())
+		.unwrap_or_else(|| std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1));
 	let outcomes = process(&items, &old, cli.force, jobs);
 
 	// From here on nothing is fatal: report what went wrong and carry on.
@@ -169,7 +170,10 @@ fn try_run(cli: &Cli) -> Result<ExitCode, String> {
 				if new.remove(&item.key).is_some() {
 					stats.removed += 1;
 					if !cli.quiet {
-						eprintln!("lrlqip: {}: transparent; entry removed from the datafile", item.key);
+						eprintln!(
+							"lrlqip: {}: transparent; entry removed from the datafile",
+							item.key
+						);
 					}
 				} else if cli.verbose {
 					eprintln!("lrlqip: {}: transparent; skipped", item.key);
@@ -274,7 +278,8 @@ fn resolve(inputs: &[PathBuf], strip: usize) -> Result<Resolved, String> {
 		{
 			// The same file given twice, perhaps once through a directory, is fine.
 			// Two different files with one key would overwrite each other.
-			let same = std::fs::canonicalize(&last.path).ok() == std::fs::canonicalize(&item.path).ok();
+			let same =
+				std::fs::canonicalize(&last.path).ok() == std::fs::canonicalize(&item.path).ok();
 			if same {
 				continue;
 			}

@@ -13,7 +13,10 @@ use std::path::Path;
 pub enum KeyError {
 	NotUtf8,
 	/// The path has fewer segments than the strip count.
-	TooFewSegments { have: usize, strip: usize },
+	TooFewSegments {
+		have: usize,
+		strip: usize,
+	},
 	/// A `..` that can't be resolved away. `..` is only tolerated at the very start of a
 	/// path, and only if the strip count removes it.
 	ParentDir,
@@ -28,7 +31,9 @@ impl fmt::Display for KeyError {
 			KeyError::TooFewSegments { have, strip } => {
 				write!(f, "path has {have} segment(s) but --strip {strip} was given")
 			}
-			KeyError::ParentDir => write!(f, "path has a \"..\" segment that --strip does not remove"),
+			KeyError::ParentDir => {
+				write!(f, "path has a \"..\" segment that --strip does not remove")
+			}
 			KeyError::EmptyKey => write!(f, "--strip removes the whole path"),
 		}
 	}

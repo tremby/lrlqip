@@ -144,7 +144,8 @@ fn parse_json(text: &str) -> Result<Data, DataError> {
 }
 
 fn parse_yaml(text: &str) -> Result<Data, DataError> {
-	let docs = YamlLoader::load_from_str(text).map_err(|e| DataError(format!("invalid YAML: {e}")))?;
+	let docs =
+		YamlLoader::load_from_str(text).map_err(|e| DataError(format!("invalid YAML: {e}")))?;
 	let doc = match docs.as_slice() {
 		[] | [Yaml::Null] => return Ok(Data::new()),
 		[doc] => doc,
@@ -181,7 +182,9 @@ fn parse_tsv(text: &str) -> Result<Data, DataError> {
 		let n = i + 1;
 		let cols: Vec<&str> = line.split('\t').collect();
 		let [key, lqip, hash, version] = cols[..] else {
-			return fail(format!("line {n}: expected 4 tab-separated columns (key, lqip, hash, version)"));
+			return fail(format!(
+				"line {n}: expected 4 tab-separated columns (key, lqip, hash, version)"
+			));
 		};
 		if key.is_empty() {
 			return fail(format!("line {n}: empty key"));
@@ -276,7 +279,11 @@ fn json_string(s: &str) -> String {
 /// One member per line, so that changes show up cleanly in diffs.
 fn json_object(members: impl Iterator<Item = String>) -> String {
 	let members: Vec<String> = members.map(|m| format!("  {m}")).collect();
-	if members.is_empty() { "{}\n".to_string() } else { format!("{{\n{}\n}}\n", members.join(",\n")) }
+	if members.is_empty() {
+		"{}\n".to_string()
+	} else {
+		format!("{{\n{}\n}}\n", members.join(",\n"))
+	}
 }
 
 fn emit_yaml(top: Hash) -> Result<String, DataError> {
@@ -498,7 +505,10 @@ mod tests {
 	#[test]
 	fn sha256_matches_sha256sum() {
 		assert_eq!(sha256_hex(b""), H1);
-		assert_eq!(sha256_hex(b"abc"), "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
+		assert_eq!(
+			sha256_hex(b"abc"),
+			"ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+		);
 	}
 
 	#[test]
@@ -519,7 +529,8 @@ mod tests {
 		assert_eq!(fs::read_to_string(&path).unwrap(), "one\n");
 		write_atomic(&path, "two\n").unwrap();
 		assert_eq!(fs::read_to_string(&path).unwrap(), "two\n");
-		let names: Vec<_> = fs::read_dir(d.path()).unwrap().map(|e| e.unwrap().file_name()).collect();
+		let names: Vec<_> =
+			fs::read_dir(d.path()).unwrap().map(|e| e.unwrap().file_name()).collect();
 		assert_eq!(names, ["lqip.json"]);
 	}
 
