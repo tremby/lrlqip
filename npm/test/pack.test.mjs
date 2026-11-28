@@ -276,6 +276,149 @@ describe("packed and installed", { skip: !haveBinary && `no vendor/${hostKey} bi
 		});
 	});
 
+	describe("javascript api", () => {
+		const image = png(40, 30, (x, y) => [x * 6, y * 8, 128], 3);
+		const other = png(40, 30, (x, y) => [y * 8, 200 - x * 4, x * 2], 3);
+		const clear = png(8, 8, () => [200, 10, 10, 40], 4);
+		const direct = (file) => Number(spawnSync(join(root, "vendor", hostKey, exe), [file], { encoding: "utf8" }).stdout);
+		let work;
+
+		before(() => {
+			work = join(dir, "api");
+			for (const [file, bytes] of [
+				["imgs/a.png", image],
+				["imgs/sub/b.png", other],
+				["imgs/clear.png", clear],
+				["-x.png", image],
+				["broken/bad.png", Buffer.from("this is not an image")],
+				["dup/a.png", other],
+			]) {
+				mkdirSync(dirname(join(work, file)), { recursive: true });
+				writeFileSync(join(work, file), bytes);
+			}
+		});
+
+		/** Run `body` (async code using `encoder`) as an ES module and as CommonJS, check they agree, return what it printed. */
+		const api = (body) => {
+			const wrap = (head) => `${head}\nprocess.chdir(${JSON.stringify(work)});\n(async () => {\n${body}\n})().catch((e) => { console.error(e); process.exit(1); });`;
+			const esm = runModule("api.mjs", wrap('import * as encoder from "lrlqip/encoder";\nimport { readFileSync } from "node:fs";'));
+			const cjs = runModule("api.cjs", wrap('const encoder = require("lrlqip/encoder");\nconst { readFileSync } = require("node:fs");'));
+			assert.deepEqual(cjs, esm);
+			return esm;
+		};
+		const a = () => direct(join(work, "imgs/a.png"));
+		const b = () => direct(join(work, "imgs/sub/b.png"));
+
+		test("encode takes a path or bytes and gives the integer the CLI prints", () => {
+			const got = api(`console.log(JSON.stringify({
+				path: await encoder.encode("imgs/a.png"),
+				bytes: await encoder.encode(readFileSync("imgs/a.png")),
+				view: await encoder.encode(new Uint8Array(readFileSync("imgs/sub/b.png"))),
+			}));`);
+			assert.deepEqual(got, { path: a(), bytes: a(), view: b() });
+		});
+
+		test("encode resolves to null for a transparent image", () => {
+			const got = api(`console.log(JSON.stringify({
+				path: await encoder.encode("imgs/clear.png"),
+				bytes: await encoder.encode(readFileSync("imgs/clear.png")),
+			}));`);
+			assert.deepEqual(got, { path: null, bytes: null });
+		});
+
+		test("encode rejects, with the reason, when the image can't be read or decoded", () => {
+			const got = api(`const fail = (p) => p.then(() => "resolved", (e) => e.message);
+				console.log(JSON.stringify({
+					missing: await fail(encoder.encode("no-such.png")),
+					junk: await fail(encoder.encode(readFileSync("broken/bad.png"))),
+				}));`);
+			assert.match(got.missing, /no-such\.png/);
+			assert.notEqual(got.junk, "resolved");
+			assert.ok(got.junk.length > 0);
+		});
+
+		test("a path that starts with a dash is a path, not an option", () => {
+			const got = api(`console.log(JSON.stringify([await encoder.encode("-x.png"), await encoder.encode("./-x.png")]));`);
+			assert.deepEqual(got, [a(), a()]);
+		});
+
+		test("encodeMany gives integers by key, without transparent images", () => {
+			const got = api(`console.log(JSON.stringify(await encoder.encodeMany(["imgs"])));`);
+			assert.deepEqual(got, { "imgs/a.png": a(), "imgs/sub/b.png": b() });
+		});
+
+		test("encodeMany takes strip and jobs, files as well as directories, and a dash-named file", () => {
+			const got = api(`console.log(JSON.stringify([
+				await encoder.encodeMany(["imgs"], { strip: 1, jobs: 2 }),
+				await encoder.encodeMany(["-x.png", "imgs/a.png"]),
+				await encoder.encodeMany([]),
+			]));`);
+			assert.deepEqual(got, [{ "a.png": a(), "sub/b.png": b() }, { "-x.png": a(), "imgs/a.png": a() }, {}]);
+		});
+
+		test("encodeMany rejects, with no partial result, on a failed image or an invalid request", () => {
+			const got = api(`const fail = (p) => p.then(() => "resolved", (e) => e.name + ": " + e.message);
+				console.log(JSON.stringify({
+					corrupt: await fail(encoder.encodeMany(["imgs", "broken"])),
+					missing: await fail(encoder.encodeMany(["imgs", "nope"])),
+					duplicate: await fail(encoder.encodeMany(["imgs/a.png", "dup/a.png"], { strip: 1 })),
+					strip: await fail(encoder.encodeMany(["imgs"], { strip: -1 })),
+					jobs: await fail(encoder.encodeMany(["imgs"], { jobs: 0 })),
+				}));`);
+			assert.match(got.corrupt, /bad\.png/);
+			assert.match(got.missing, /nope/);
+			assert.match(got.duplicate, /a\.png/);
+			assert.match(got.strip, /^RangeError/);
+			assert.match(got.jobs, /^RangeError/);
+		});
+
+		test("the types work for ES modules and CommonJS consumers", () => {
+			const consumer = `
+				import { encode, encodeMany, binaryPath } from "lrlqip/encoder";
+				import { selector, declarations } from "lrlqip/decoder";
+
+				const one: Promise<number | null> = encode("a.png");
+				const bytes: Promise<number | null> = encode(new Uint8Array(0));
+				const many: Promise<Record<string, number>> = encodeMany(["img"], { strip: 1, jobs: 2 });
+				const path: string = binaryPath();
+				const sel: string = selector;
+				const first: "mod(round(down, calc((var(--lqip) + 524288) / 262144)), 4)" = declarations["--lqip-ca"];
+
+				// @ts-expect-error a number isn't an image
+				encode(5);
+				// @ts-expect-error no such option
+				encodeMany(["img"], { nope: 1 });
+				// @ts-expect-error the decoder doesn't have the encoder's functions
+				import { encode as nope } from "lrlqip/decoder";
+				// @ts-expect-error the declarations are read-only
+				declarations["--lqip-ca"] = "x";
+
+				export { one, bytes, many, path, sel, first };
+			`;
+			writeFileSync(join(project, "check.mts"), consumer);
+			writeFileSync(join(project, "check.cts"), consumer);
+			writeFileSync(
+				join(project, "tsconfig.json"),
+				JSON.stringify({
+					compilerOptions: {
+						module: "node16",
+						moduleResolution: "node16",
+						target: "es2022",
+						strict: true,
+						noEmit: true,
+						skipLibCheck: true,
+						types: ["node"],
+						typeRoots: [join(root, "node_modules", "@types")],
+					},
+					include: ["check.mts", "check.cts"],
+				}),
+			);
+			const tsc = join(root, "node_modules", "typescript", "bin", "tsc");
+			const result = spawnSync(process.execPath, [tsc, "-p", "."], { encoding: "utf8", cwd: project });
+			assert.equal(result.status, 0, result.stdout + result.stderr);
+		});
+	});
+
 	describe("sass", () => {
 		const check = (css, selector) => {
 			assert.ok(css.includes(selector), `expected selector ${selector}`);

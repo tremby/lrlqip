@@ -2,6 +2,7 @@
 // This is Node only and is built as CommonJS (see scripts/build.mjs);
 // the decoder, which can end up in browser bundles, lives in its own module.
 
+import { spawn } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
@@ -64,4 +65,118 @@ function makeExecutable(file: string, platform: string): void {
 			// Read-only install location: let the spawn report the real problem.
 		}
 	}
+}
+
+// ---- running the binary ----
+
+interface Finished {
+	status: number | null;
+	stdout: string;
+	stderr: string;
+}
+
+/** Run the binary with arguments, and optionally bytes on stdin. Only rejects if it can't be run at all. */
+function run(args: string[], input?: Uint8Array): Promise<Finished> {
+	return new Promise((resolve, reject) => {
+		let child;
+		try {
+			child = spawn(binaryPath(), args, { windowsHide: true, stdio: ["pipe", "pipe", "pipe"] });
+		} catch (error) {
+			reject(error);
+			return;
+		}
+		const stdout: Buffer[] = [];
+		const stderr: Buffer[] = [];
+		child.stdout.on("data", (chunk: Buffer) => stdout.push(chunk));
+		child.stderr.on("data", (chunk: Buffer) => stderr.push(chunk));
+		// The binary may exit before reading all of its input; the exit status says what happened.
+		child.stdin.on("error", () => {});
+		child.on("error", reject);
+		child.on("close", (status) => {
+			resolve({
+				status,
+				stdout: Buffer.concat(stdout).toString("utf8"),
+				stderr: Buffer.concat(stderr).toString("utf8"),
+			});
+		});
+		child.stdin.end(input);
+	});
+}
+
+/** A path as a command line argument: never an option, and never the stdin marker. */
+function pathArgument(path: string): string {
+	return path === "-" ? "./-" : path;
+}
+
+function failure(result: Finished): Error {
+	const message = result.stderr.trim() || `lrlqip exited with status ${result.status}`;
+	return new Error(message);
+}
+
+/**
+ * The integer for the `--lqip` custom property of one image.
+ *
+ * A string is the path of an image file; bytes are the contents of one.
+ * Jpeg and PNG are supported.
+ *
+ * Resolves to `null` if the image has transparent pixels, since the scheme can't represent them.
+ * Rejects if the image can't be read or decoded.
+ *
+ * This starts a process per call. For many images use {@link encodeMany}.
+ */
+export async function encode(input: string | Uint8Array): Promise<number | null> {
+	const result =
+		typeof input === "string" ? await run(["--", pathArgument(input)]) : await run(["-"], input);
+	if (result.status === 2) return null;
+	if (result.status !== 0) throw failure(result);
+	const value = Number(result.stdout.trim());
+	if (!Number.isInteger(value)) throw new Error(`unexpected output from lrlqip: ${result.stdout.trim()}`);
+	return value;
+}
+
+export interface EncodeManyOptions {
+	/**
+	 * Remove this many leading path segments from the keys.
+	 * The root of an absolute path doesn't count as a segment.
+	 */
+	strip?: number;
+	/** How many images to process at once; the default is the number of cores. */
+	jobs?: number;
+}
+
+/**
+ * The integers for many images, by path.
+ *
+ * Inputs are image files and directories, which are searched recursively for Jpeg and PNG files
+ * (skipping names that start with a dot).
+ * The keys of the result are the paths with duplicate slashes and `.` segments removed
+ * and `/` as the separator, less any `strip` leading segments.
+ * Images with transparent pixels have no entry.
+ *
+ * Rejects, with no partial result, if any image can't be read or decoded,
+ * or if the inputs are invalid (a missing path, two files with the same key).
+ */
+export async function encodeMany(
+	inputs: readonly string[],
+	{ strip, jobs }: EncodeManyOptions = {},
+): Promise<Record<string, number>> {
+	if (inputs.length === 0) return {};
+	const args = ["-q", "-f", "json"];
+	if (strip !== undefined) {
+		if (!Number.isInteger(strip) || strip < 0) throw new RangeError("strip must be a non-negative integer");
+		args.push("--strip", String(strip));
+	}
+	if (jobs !== undefined) {
+		if (!Number.isInteger(jobs) || jobs < 1) throw new RangeError("jobs must be a positive integer");
+		args.push("--jobs", String(jobs));
+	}
+	args.push("--", ...inputs.map(pathArgument));
+
+	const result = await run(args);
+	if (result.status !== 0) throw failure(result);
+	const parsed: unknown = JSON.parse(result.stdout);
+	if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+		throw new Error("unexpected output from lrlqip");
+	}
+	return parsed as Record<string, number>;
 }
