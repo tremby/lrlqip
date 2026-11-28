@@ -2,12 +2,19 @@ use std::io::{Read, Write};
 use std::process::ExitCode;
 
 const USAGE: &str = "\
-usage: lrlqip [-v] <image.jpg|image.png|->
+Usage: lrlqip [-v] <FILE>
+Print the --lqip integer for the image.
 
-Prints the --lqip integer for the image. Use '-' to read from stdin.
-  -v   also print intermediate values to stderr
+  FILE      Path to an image file, or \"-\" to read from stdin.
+            Jpeg and PNG images are supported.
 
-exit status: 0 ok, 1 error, 2 image has transparent pixels (nothing printed)";
+Options:
+  -v        Print intermediate values to stderr; for debugging.
+
+Images with alpha channels are accepted as long as every pixel is at full
+opacity. If an image with transparent pixels is givel no integer will be
+output and lrlqip will exit with code 2.
+";
 
 fn main() -> ExitCode {
 	let mut verbose = false;
