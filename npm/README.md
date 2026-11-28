@@ -17,16 +17,11 @@ and the **decoder** (CSS, in the form that suits your project).
 
 ## Encoder
 
-```sh
-npx lrlqip photo.jpg        # prints e.g. -92437
-cat photo.png | npx lrlqip -
-```
+Basic use: `npx lrlqip photo.jpg`
 
-Jpeg and PNG are supported.
-Exit status is `0` on success,
-`1` on error,
-and `2` if the image has transparent pixels (nothing is printed; the scheme cannot represent alpha).
-An alpha channel that is fully opaque is fine.
+See the output of its `--help` flag
+or [the encoder's readme](https://github.com/tremby/lrlqip#readme)
+for full details.
 
 Binaries are bundled for linux-x64, linux-arm64,
 darwin-x64, darwin-arm64,
@@ -48,7 +43,7 @@ const lqip = Number(execFileSync(binaryPath(), [file], { encoding: "utf8" }));
 ## Decoder
 
 The decoder is one rule.
-By default its selector is the original author's:
+By default its selector targets
 elements with `--lqip` in their inline style that are `loading=lazy`, `preload=none` or `.force-lqip`.
 Pick whichever form below lets you change that, if you want to.
 

@@ -24,7 +24,7 @@ test("the package's stylesheet is the canonical one, verbatim", () => {
 	assert.equal(readFileSync(join(root, "lqip-decoder.css"), "utf8"), canonical);
 });
 
-test("parse finds the 22 declarations and the author's selector", () => {
+test("parse finds the 22 declarations and the original selector", () => {
 	assert.equal(parsed.declarations.length, 22);
 	assert.equal(parsed.selector, '[style*="--lqip:"]:where([loading=lazy],[preload=none],.force-lqip)');
 	assert.deepEqual(parsed.declarations.slice(0, 2).map(([p]) => p), ["--lqip-ca", "--lqip-cb"]);

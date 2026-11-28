@@ -1,10 +1,9 @@
 "use strict";
 
-// Tailwind 4 plugin: adds the LQIP decoder to the base layer
-// (where the original author's stylesheet lives too).
+// Tailwind 4 plugin: adds the LQIP decoder to the base layer.
 //
-//   @plugin "lrlqip/tailwind";                           /* the author's selector */
-//   @plugin "lrlqip/tailwind" { selector: ".lqip"; }     /* your own */
+//   @plugin "lrlqip/tailwind";                        /* the default selector */
+//   @plugin "lrlqip/tailwind" { selector: ".lqip"; }  /* your own selector */
 //
 // The element still needs the value as an inline custom property:
 //   <img class="lqip" style="--lqip:-92437" ...>
