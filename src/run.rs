@@ -213,15 +213,15 @@ fn try_run(cli: &Cli) -> Result<ExitCode, String> {
 	}
 
 	let mut write_failed = false;
-	if let Some((path, format)) = datafile {
-		if !existed || new != old {
-			let result = datafile::render(format, &new)
-				.map_err(|e| e.to_string())
-				.and_then(|text| datafile::write_atomic(path, &text).map_err(|e| e.to_string()));
-			if let Err(e) = result {
-				eprintln!("lrlqip: {}: {e}", path.display());
-				write_failed = true;
-			}
+	if let Some((path, format)) = datafile
+		&& (!existed || new != old)
+	{
+		let result = datafile::render(format, &new)
+			.map_err(|e| e.to_string())
+			.and_then(|text| datafile::write_atomic(path, &text).map_err(|e| e.to_string()));
+		if let Err(e) = result {
+			eprintln!("lrlqip: {}: {e}", path.display());
+			write_failed = true;
 		}
 	}
 

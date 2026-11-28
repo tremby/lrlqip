@@ -33,7 +33,7 @@ fn gamma_lut(exponent: f64) -> [u8; 256] {
 /// then average each block with libvips' multiply-shift (not round-to-nearest).
 fn shrink(line: &[Px], k: usize) -> Vec<Px> {
 	let out_n = line.len().div_ceil(k);
-	let multiplier = ((1u64 << 32) / (256 * k as u64)) as u64;
+	let multiplier = (1u64 << 32) / (256 * k as u64);
 	let amend = (k / 2) as u64;
 	let mut out = Vec::with_capacity(out_n);
 	for o in 0..out_n {
