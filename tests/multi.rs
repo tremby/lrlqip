@@ -119,9 +119,11 @@ fn plain_is_only_for_one_image_file() {
 	let s = Site::new();
 	s.put("img/a.png", &png(1));
 	s.put("b.png", &png(2));
-	for args in [&["-f", "plain", "img"][..], &["-f", "plain", "img/a.png", "b.png"], &[
-		"-f", "plain", "-d", "x.json", "b.png",
-	]] {
+	for args in [
+		&["-f", "plain", "img"][..],
+		&["-f", "plain", "img/a.png", "b.png"],
+		&["-f", "plain", "-d", "x.json", "b.png"],
+	] {
 		let o = s.run(args);
 		assert_eq!(code(&o), 1, "{args:?}");
 		assert_eq!(out(&o), "", "{args:?}");
@@ -191,7 +193,8 @@ fn strip_removes_leading_segments_from_keys() {
 	s.put("public/fonts/b.png", &png(2));
 	let o = s.run(&["--strip", "1", "-f", "tsv", "public/img", "public/fonts"]);
 	assert_eq!(code(&o), 0, "{}", err(&o));
-	let lines: Vec<_> = out(&o).lines().map(|l| l.split('\t').next().unwrap().to_string()).collect();
+	let lines: Vec<_> =
+		out(&o).lines().map(|l| l.split('\t').next().unwrap().to_string()).collect();
 	assert_eq!(lines, ["fonts/b.png", "img/a.png"]);
 
 	// absolute paths: the root isn't a segment
@@ -370,11 +373,17 @@ fn fresh_entries_are_reused_and_changed_or_outdated_or_forced_ones_are_recompute
 	let o = s.run(&["-d", "d.tsv", "."]);
 	assert_eq!(code(&o), 0, "{}", err(&o));
 	assert_eq!(lqip_in(&s, "d.tsv", "a.png"), "999", "unchanged: reused");
-	assert_eq!(lqip_in(&s, "d.tsv", "b.png"), lqip_of(&png(7)).to_string(), "changed image: recomputed");
+	assert_eq!(
+		lqip_in(&s, "d.tsv", "b.png"),
+		lqip_of(&png(7)).to_string(),
+		"changed image: recomputed"
+	);
 	assert_eq!(lqip_in(&s, "d.tsv", "c.png"), real(3), "old version: recomputed");
 	assert_eq!(lqip_in(&s, "d.tsv", "d.png"), "999", "unchanged: reused");
 	// and the version is now current
-	assert!(s.read("d.tsv").lines().all(|l| l.ends_with(&format!("\t{}", lrlqip::ALGORITHM_VERSION))));
+	assert!(
+		s.read("d.tsv").lines().all(|l| l.ends_with(&format!("\t{}", lrlqip::ALGORITHM_VERSION)))
+	);
 
 	let o = s.run(&["-d", "d.tsv", "--force", "."]);
 	assert_eq!(code(&o), 0);
@@ -451,7 +460,8 @@ fn a_failed_image_keeps_its_old_entry_and_the_rest_are_still_written() {
 	s.put("a.png", &png(1));
 	s.put("b.png", &png(2));
 	assert_eq!(code(&s.run(&["-d", "d.tsv", "."])), 0);
-	let old_b: String = s.read("d.tsv").lines().find(|l| l.starts_with("b.png")).unwrap().to_string();
+	let old_b: String =
+		s.read("d.tsv").lines().find(|l| l.starts_with("b.png")).unwrap().to_string();
 
 	s.put("a.png", &png(5));
 	s.put("b.png", b"this is not an image");
@@ -543,7 +553,11 @@ fn clean_removes_missing_images_beneath_the_given_directories_only() {
 	let o = s.run(&["--strip", "1", "--clean", "-d", "lqip.tsv", "public/img"]);
 	assert_eq!(code(&o), 0, "{}", err(&o));
 	assert_eq!(keys_in(&s, "lqip.tsv"), ["fonts/b.png", "img/a.png", "img2/other.png"]);
-	assert!(err(&o).contains("img/old.png") && err(&o).contains("img/sub/older.png"), "{}", err(&o));
+	assert!(
+		err(&o).contains("img/old.png") && err(&o).contains("img/sub/older.png"),
+		"{}",
+		err(&o)
+	);
 	assert!(!err(&o).contains("fonts/b.png"));
 	assert!(err(&o).contains("2 entries cleaned"), "{}", err(&o));
 }
@@ -623,7 +637,10 @@ fn the_stats_line_counts_what_happened() {
 
 	s.put("img/b.png", &png(9));
 	let o = s.run(&["-d", "lqip.tsv", "img"]);
-	assert_eq!(err(&o).lines().last().unwrap(), "lrlqip: 1 computed, 1 skipped, 1 transparent, 1 failed");
+	assert_eq!(
+		err(&o).lines().last().unwrap(),
+		"lrlqip: 1 computed, 1 skipped, 1 transparent, 1 failed"
+	);
 }
 
 #[test]

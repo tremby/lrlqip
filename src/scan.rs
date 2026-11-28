@@ -106,11 +106,16 @@ mod tests {
 	#[test]
 	fn finds_images_recursively_in_sorted_order() {
 		let d = tempfile::tempdir().unwrap();
-		for f in ["b.png", "a.jpg", "sub/z.jpeg", "sub/deep/c.PNG", "notes.txt", "sub/a.gif", "A.png"] {
+		for f in
+			["b.png", "a.jpg", "sub/z.jpeg", "sub/deep/c.PNG", "notes.txt", "sub/a.gif", "A.png"]
+		{
 			touch(d.path(), f);
 		}
 		let scan = scan_dir(d.path()).unwrap();
-		assert_eq!(rels(d.path(), &scan), ["A.png", "a.jpg", "b.png", "sub/deep/c.PNG", "sub/z.jpeg"]);
+		assert_eq!(
+			rels(d.path(), &scan),
+			["A.png", "a.jpg", "b.png", "sub/deep/c.PNG", "sub/z.jpeg"]
+		);
 		assert!(scan.warnings.is_empty());
 	}
 
