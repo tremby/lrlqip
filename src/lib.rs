@@ -143,7 +143,6 @@ pub fn encode_rgb(rgb: &[[u8; 3]], w: usize, h: usize) -> Result<Encoded, Error>
 	let sampled: Vec<[u8; 3]> = rgb.iter().step_by(10).copied().collect();
 	let dominant = quant::first_palette_color(&sampled, 4)
 		.map_err(|_| Error::Quantize)?
-		.map(|c| c.map(|v| v as u8))
 		.ok_or(Error::Quantize)?;
 	let (ll, aaa, bbb) = find_oklab_bits(srgb_to_oklab(dominant));
 	let base = bits_to_lab(ll, aaa, bbb);
