@@ -104,6 +104,11 @@ pub fn dir_prefix<S: AsRef<str>>(segments: &[S], strip: usize) -> Result<String,
 	Ok(join(stripped(segments, strip)?))
 }
 
+/// Whether a key is beneath a directory's key prefix. An empty prefix covers every key.
+pub fn in_prefix(key: &str, prefix: &str) -> bool {
+	prefix.is_empty() || key.strip_prefix(prefix).is_some_and(|rest| rest.starts_with('/'))
+}
+
 fn join<S: AsRef<str>>(segments: &[S]) -> String {
 	segments.iter().map(|s| s.as_ref()).collect::<Vec<_>>().join("/")
 }
@@ -196,6 +201,17 @@ mod tests {
 		assert_eq!(p(".", 0).unwrap(), "");
 		assert_eq!(p("img", 2), Err(KeyError::TooFewSegments { have: 1, strip: 2 }));
 		assert_eq!(p("../img", 0), Err(KeyError::ParentDir));
+	}
+
+	#[test]
+	fn prefix_membership_respects_segment_boundaries() {
+		assert!(in_prefix("img/a.png", "img"));
+		assert!(in_prefix("img/sub/a.png", "img"));
+		assert!(!in_prefix("img2/a.png", "img"));
+		assert!(!in_prefix("img", "img"));
+		assert!(!in_prefix("fonts/b.png", "img"));
+		assert!(in_prefix("anything/at/all.png", ""));
+		assert!(in_prefix("a.png", ""));
 	}
 
 	#[cfg(unix)]

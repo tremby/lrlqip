@@ -31,7 +31,8 @@ fn run_stdin(args: &[&str], input: &[u8]) -> Output {
 		.stderr(Stdio::piped())
 		.spawn()
 		.unwrap();
-	child.stdin.take().unwrap().write_all(input).unwrap();
+	// the binary might exit without reading all of stdin
+	let _ = child.stdin.take().unwrap().write_all(input);
 	child.wait_with_output().unwrap()
 }
 
