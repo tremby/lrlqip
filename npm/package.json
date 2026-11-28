@@ -24,9 +24,27 @@
 	"bin": {
 		"lrlqip": "bin/lrlqip.js"
 	},
-	"main": "index.js",
 	"exports": {
-		".": "./index.js",
+		"./encoder": {
+			"import": {
+				"types": "./dist/esm/encoder.d.ts",
+				"default": "./dist/esm/encoder.js"
+			},
+			"require": {
+				"types": "./dist/cjs/encoder.d.ts",
+				"default": "./dist/cjs/encoder.js"
+			}
+		},
+		"./decoder": {
+			"import": {
+				"types": "./dist/esm/decoder.d.ts",
+				"default": "./dist/esm/decoder.js"
+			},
+			"require": {
+				"types": "./dist/cjs/decoder.d.ts",
+				"default": "./dist/cjs/decoder.js"
+			}
+		},
 		"./tailwind": "./tailwind.cjs",
 		"./lqip-decoder.css": "./lqip-decoder.css",
 		"./mixins": {
@@ -40,9 +58,8 @@
 	"files": [
 		"bin/",
 		"vendor/",
-		"index.js",
+		"dist/",
 		"tailwind.cjs",
-		"declarations.cjs",
 		"lqip-decoder.css",
 		"mixins.scss",
 		"LICENCE",
@@ -60,16 +77,19 @@
 		}
 	},
 	"scripts": {
-		"build:css": "node scripts/build-css.mjs",
-		"pretest": "npm run build:css",
+		"build": "node scripts/build.mjs",
+		"pretest": "npm run build",
 		"test": "node --test \"test/*.test.mjs\"",
 		"prepack": "node scripts/prepack.mjs"
 	},
 	"devDependencies": {
+		"@types/node": "^22.20.7",
 		"sass": "^1.69.0",
-		"tailwindcss": "^4.0.0"
+		"tailwindcss": "^4.0.0",
+		"typescript": "^7.0.2"
 	},
 	"allowScripts": {
 		"@parcel/watcher": false
-	}
+	},
+	"sideEffects": false
 }

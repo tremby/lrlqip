@@ -5,12 +5,10 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { build } from "../scripts/build-css.mjs";
 import { identify, readTargets } from "../scripts/targets.mjs";
 
-build(); // index.js loads the generated declarations.cjs
 const require = createRequire(import.meta.url);
-const { binaryPath, supportedPlatforms } = require("../index.js");
+const { binaryPath, supportedPlatforms } = require("../dist/cjs/encoder.js");
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const targets = readTargets();
 

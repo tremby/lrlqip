@@ -5,12 +5,12 @@
 //
 //   lqip-decoder.css    the stylesheet, verbatim
 //   mixins.scss         Sass mixins wrapping the same declarations
-//   declarations.cjs    { selector, declarations } for JS consumers
-//                       (used by the Tailwind plugin)
+//   src/decoder.ts      { selector, declarations } for JS consumers, as TypeScript
+//                       (compiled by build.mjs; used by the Tailwind plugin)
 //
 // Nothing here is edited by hand; change ../lqip-decoder.css and re-run.
 
-import { readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 
@@ -103,17 +103,14 @@ $selector: ${quoted} !default;
 `;
 }
 
-export function cjs({ selector, declarations }) {
+export function ts({ selector, declarations }) {
 	return `// GENERATED from lqip-decoder.css by scripts/build-css.mjs. Do not edit.
-"use strict";
 
 /** The default selector. */
-const selector = ${JSON.stringify(selector)};
+export const selector = ${JSON.stringify(selector)};
 
 /** The declarations of the decoder rule as a { property: value } object. */
-const declarations = ${JSON.stringify(Object.fromEntries(declarations), null, "\t")};
-
-module.exports = { selector, declarations };
+export const declarations = ${JSON.stringify(Object.fromEntries(declarations), null, "\t")} as const;
 `;
 }
 
@@ -122,7 +119,8 @@ export function build() {
 	const parsed = parse(css);
 	writeFileSync(join(root, "lqip-decoder.css"), css);
 	writeFileSync(join(root, "mixins.scss"), scss(parsed));
-	writeFileSync(join(root, "declarations.cjs"), cjs(parsed));
+	mkdirSync(join(root, "src"), { recursive: true });
+	writeFileSync(join(root, "src", "decoder.ts"), ts(parsed));
 	return parsed;
 }
 
