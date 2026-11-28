@@ -1,4 +1,6 @@
-// The key and scan modules are used by the multi-image runner, which comes later.
+// The key, scan and datafile modules are used by the multi-image runner, which comes later.
+#[allow(dead_code)]
+mod datafile;
 #[allow(dead_code)]
 mod keys;
 #[allow(dead_code)]
