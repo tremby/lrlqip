@@ -19,8 +19,7 @@
         default = pkgsFor.${system}.callPackage ./default.nix { };
       });
       devShells = forAllSystems (system: {
-        default = pkgsFor.${system}.callPackage ./shell.nix { };
-        release = (pkgsFor.${system}.extend rust-overlay.overlays.default).callPackage ./shell-release.nix { };
+        default = (pkgsFor.${system}.extend rust-overlay.overlays.default).callPackage ./shell.nix { };
       });
       overlays.default = final: prev: {
         lrlqip = self.packages.${prev.system}.default;
