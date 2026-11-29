@@ -1,6 +1,6 @@
 [package]
 name = "lrlqip"
-version = "0.1.0"
+version = "0.1.1"
 description = "Encoder for Lean Rada's CSS-only LQIP scheme"
 authors = ["Bart Nagel <bart@tremby.net>"]
 license = "MIT"
