@@ -18,8 +18,8 @@ pub enum KeyError {
 		strip: usize,
 	},
 	/// A `..` that can't be resolved away.
-  /// `..` is only tolerated at the very start of a path,
-  /// and only if the strip count removes it.
+	/// `..` is only tolerated at the very start of a path,
+	/// and only if the strip count removes it.
 	ParentDir,
 	/// Everything was stripped, so a file would have no key.
 	EmptyKey,
