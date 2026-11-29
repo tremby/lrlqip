@@ -34,7 +34,7 @@ pub mod layout {
 ///
 /// Bump this whenever the integer produced for the same pixels could change:
 /// a quantisation fix, a different sharpen sigma,
-/// or a dependency upgrade that changes decoded pixels (such as the JPEG decoder).
+/// or a dependency upgrade that changes decoded pixels (such as the Jpeg decoder).
 /// Ordinary releases leave it alone so cached values stay valid.
 /// If the golden tests need new expectations, that is the prompt to bump it.
 pub const ALGORITHM_VERSION: u32 = 2;
@@ -179,25 +179,42 @@ fn over(c: u8, alpha: u8, bg: u8) -> u8 {
 /// colour) if one is given, and otherwise refused with `Error::Transparent`.
 pub fn encode_image(img: &DynamicImage, background: Option<[u8; 3]>) -> Result<Encoded, Error> {
 	let (w, h) = (img.width() as usize, img.height() as usize);
+	// Images that are already 8-bit RGB or RGBA are borrowed rather than copied.
 	if !img.color().has_alpha() {
-		let pixels: Vec<[u8; 3]> = img.to_rgb8().pixels().map(|p| p.0).collect();
-		return encode_rgb(&pixels, w, h);
+		let converted;
+		let rgb = match img.as_rgb8() {
+			Some(rgb) => rgb,
+			None => {
+				converted = img.to_rgb8();
+				&converted
+			}
+		};
+		return encode_rgb(rgb.as_raw().as_chunks().0, w, h);
 	}
-	let rgba = img.to_rgba8();
-	let opaque = rgba.pixels().all(|p| p.0[3] == 255);
-	let bg = match background {
-		_ if opaque => [0; 3],
-		Some(bg) => bg,
-		None => return Err(Error::Transparent),
+	let (pixels, opaque) = {
+		let converted;
+		let rgba = match img.as_rgba8() {
+			Some(rgba) => rgba,
+			None => {
+				converted = img.to_rgba8();
+				&converted
+			}
+		};
+		let opaque = rgba.pixels().all(|p| p.0[3] == 255);
+		let bg = match background {
+			_ if opaque => [0; 3],
+			Some(bg) => bg,
+			None => return Err(Error::Transparent),
+		};
+		let pixels: Vec<[u8; 3]> = rgba
+			.pixels()
+			.map(|p| {
+				let [r, g, b, a] = p.0;
+				[over(r, a, bg[0]), over(g, a, bg[1]), over(b, a, bg[2])]
+			})
+			.collect();
+		(pixels, opaque)
 	};
-	let pixels: Vec<[u8; 3]> = rgba
-		.pixels()
-		.map(|p| {
-			let [r, g, b, a] = p.0;
-			[over(r, a, bg[0]), over(g, a, bg[1]), over(b, a, bg[2])]
-		})
-		.collect();
-	drop(rgba);
 	let mut encoded = encode_rgb(&pixels, w, h)?;
 	encoded.composited = !opaque;
 	Ok(encoded)
@@ -219,7 +236,7 @@ fn to_srgb(img: DynamicImage, icc: &[u8]) -> DynamicImage {
 	let alpha = img.color().has_alpha();
 	let layout = if alpha { Layout::Rgba } else { Layout::Rgb };
 	let options = TransformOptions::default();
-	let Ok(transform) = profile.create_transform_8bit(layout, &srgb, layout, options) else {
+	let Ok(transform) = profile.create_in_place_transform_8bit(layout, &srgb, options) else {
 		return img;
 	};
 
@@ -235,20 +252,20 @@ fn to_srgb(img: DynamicImage, icc: &[u8]) -> DynamicImage {
 			}
 		}
 	}
-	let mut out = vec![0; ramps.len()];
-	if transform.transform(&ramps, &mut out).is_err() || out == ramps {
+	let mut out = ramps.clone();
+	if transform.transform(&mut out).is_err() || out == ramps {
 		return img;
 	}
 
-	let (w, h) = (img.width(), img.height());
-	let src: Vec<u8> = if alpha { img.to_rgba8().into_raw() } else { img.to_rgb8().into_raw() };
-	drop(img);
-	let mut dst = vec![0; src.len()];
-	transform.transform(&src, &mut dst).expect("the buffers are whole pixels of equal size");
+	let transform = |buf: &mut [u8]| transform.transform(buf).expect("the buffer is whole pixels");
 	if alpha {
-		DynamicImage::ImageRgba8(image::RgbaImage::from_raw(w, h, dst).expect("sized to fit"))
+		let mut rgba = img.into_rgba8();
+		transform(&mut rgba);
+		DynamicImage::ImageRgba8(rgba)
 	} else {
-		DynamicImage::ImageRgb8(image::RgbImage::from_raw(w, h, dst).expect("sized to fit"))
+		let mut rgb = img.into_rgb8();
+		transform(&mut rgb);
+		DynamicImage::ImageRgb8(rgb)
 	}
 }
 

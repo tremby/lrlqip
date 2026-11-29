@@ -80,8 +80,9 @@ lrlqip -d lqip.json public/img
   or two files with the same key is an error.
 - `-j N`/`--jobs N` sets how many images are processed at once.
   The default is the number of cores.
-  Each image being processed needs several times its decoded size in memory
-  (about 300 MB for a 24 megapixel image), so lower this for very large images.
+  Each image being processed needs up to twice its decoded size in memory
+  (80 MB for a 24 megapixel Jpeg, or 650 MB for Jpeg XL),
+  so lower this for very large images.
   The output does not change based on it (though extra output on strerr via `--verbose` may).
 
 ### Writing results to a file

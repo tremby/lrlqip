@@ -125,11 +125,12 @@ fn reduce_line(line: &[Px], out_n: usize) -> Vec<Px> {
 	out
 }
 
-fn resize(rgb: &[Px], w: usize, h: usize) -> [Px; OUT_W * OUT_H] {
+/// `lut` is applied to every input value on the way in, which saves a full-size copy.
+fn resize(rgb: &[Px], w: usize, h: usize, lut: &[u8; 256]) -> [Px; OUT_W * OUT_H] {
 	// vertical first (full width), then horizontal, as vips_resize does
 	let mut cols: Vec<Vec<Px>> = Vec::with_capacity(w);
 	for x in 0..w {
-		let col: Vec<Px> = (0..h).map(|y| rgb[y * w + x]).collect();
+		let col: Vec<Px> = (0..h).map(|y| rgb[y * w + x].map(|c| lut[c as usize])).collect();
 		cols.push(reduce_line(&col, OUT_H));
 	}
 	let mut out = [[0u8; 3]; OUT_W * OUT_H];
@@ -315,7 +316,6 @@ fn sharpen(img: &[Px; OUT_W * OUT_H]) -> [Px; OUT_W * OUT_H] {
 /// 8-bit RGB (row-major, `w * h` pixels) -> the 6 cells, row-major.
 pub fn thumb_3x2(rgb: &[Px], w: usize, h: usize) -> [Px; OUT_W * OUT_H] {
 	let (pre, post) = (gamma_lut(0.5), gamma_lut(2.0));
-	let darkened: Vec<Px> = rgb.iter().map(|p| p.map(|c| pre[c as usize])).collect();
-	let small = sharpen(&resize(&darkened, w, h));
+	let small = sharpen(&resize(rgb, w, h, &pre));
 	small.map(|p| p.map(|c| post[c as usize]))
 }

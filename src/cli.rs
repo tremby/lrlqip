@@ -98,7 +98,8 @@ pub struct Cli {
 	pub quiet: bool,
 
 	/// Number of images to process at once; the default is the number of cores.
-	/// Each image being processed needs several times its decoded size in memory,
+	/// Each image being processed needs up to twice its decoded size in memory
+	/// (several times that for Jpeg XL),
 	/// so lower this for very large images
 	#[arg(short, long, value_name = "N")]
 	pub jobs: Option<NonZeroUsize>,
