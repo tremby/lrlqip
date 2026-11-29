@@ -9,8 +9,9 @@
 import type createPlugin from "tailwindcss/plugin";
 import { declarations, selector as defaultSelector } from "./decoder.js";
 
-// Tailwind's types describe a default export, but at runtime the CommonJS entry point is the
-// function itself. Importing it the usual way would look for `.default` and fail.
+// Tailwind's types describe a default export,
+// but at runtime the CommonJS entry point is the function itself.
+// Importing it the usual way would look for `.default` and fail.
 const plugin = require("tailwindcss/plugin") as typeof createPlugin;
 
 interface Options {
