@@ -147,8 +147,6 @@ import { selector, declarations } from "lrlqip/decoder";
 // declarations: { "--lqip-ca": "mod(round(down, …), 4)", …, "background-image": "…" }
 ```
 
-This module imports nothing, so it is safe to use in code that ends up in a browser bundle.
-
 ## Import paths
 
 | Import | What it is |
@@ -159,6 +157,6 @@ This module imports nothing, so it is safe to use in code that ends up in a brow
 | `lrlqip/decoder/sass` | Sass mixins (`lrlqip/decoder/sass.scss` also works) |
 | `lrlqip/decoder/tailwind` | the Tailwind 4 plugin |
 
-There is no root export (`import "lrlqip"` fails),
-so using one half never loads the other.
-The JS modules work as ES modules and as CommonJS, and come with TypeScript types.
+There is no root export (`import "lrlqip"` fails);
+using one half never loads the other.
+The JS modules work as ES modules and as CommonJS, and come with Typescript types.

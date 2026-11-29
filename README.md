@@ -151,24 +151,6 @@ and the decoder as plain CSS, Sass mixins, a Tailwind 4 plugin and a JS module,
 so the selector can be chosen by the developer.
 See [`npm/README.md`](npm/README.md) for usage.
 
-## Preparing releases
-
-From Nix:
-
-```sh
-# bump the version in Cargo.toml and npm/package.json (prepack refuses if they differ)
-nix develop .#release
-rm -rf dist
-scripts/build-release.sh # archives and checksums are put in dist, loose binaries in npm/vendor
-cd npm
-npm ci
-npm test
-npm pack # optional, to inspect what will be published
-npm publish
-cd ..
-gh release create <version> dist/*
-```
-
 ## The encoding
 
 `value = -2^19 + c0<<18 + c1<<16 + c2<<14 + c3<<12 + c4<<10 + c5<<8 + ll<<6 + aaa<<3 + bbb`
@@ -216,6 +198,24 @@ The golden tests moving is the prompt.
 `npm test` (in `npm/`) checks that every CSS form matches `lqip-decoder.css`
 (Sass output and Tailwind 4 output, token for token),
 and packs the package, installs it into a scratch project and uses it.
+
+## Preparing releases
+
+From Nix:
+
+```sh
+# bump the version in Cargo.toml and npm/package.json (prepack refuses if they differ)
+nix develop .#release
+rm -rf dist
+scripts/build-release.sh # archives and checksums are put in dist, loose binaries in npm/vendor
+cd npm
+npm ci
+npm test
+npm pack # optional, to inspect what will be published
+npm publish
+cd ..
+gh release create <version> dist/*
+```
 
 ## Licence
 
