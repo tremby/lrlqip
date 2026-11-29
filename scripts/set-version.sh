@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 
 # Set the version of the crate and of the npm package together.
-# Cargo is the source of truth: `cargo set-version` (from cargo-edit)
-# changes Cargo.toml and Cargo.lock, and the result is then given to
-# `npm version`, which changes npm/package.json and npm/package-lock.json.
+# Cargo is the source of truth:
+# `cargo set-version` (from cargo-edit) changes Cargo.toml and Cargo.lock,
+# and the result is then given to `npm version`,
+# which changes npm/package.json and npm/package-lock.json.
 # Nothing is committed or tagged.
 #
 # Usage: scripts/set-version.sh <version | major | minor | patch>

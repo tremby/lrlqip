@@ -1,6 +1,6 @@
 name: Release
 
-# Pushing a tag like v0.2.0 checks everything, builds every platform, creates the GitHub release
+# Pushing a tag like v0.2.0 checks everything, builds every platform, creates the Github release
 # and publishes the npm package. Do that once the version has been bumped (scripts/set-version.sh),
 # committed and pushed to main, and scripts/release-check.sh passes locally.
 #
@@ -48,7 +48,7 @@ jobs:
     if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     permissions:
-      contents: write # to create the GitHub release
+      contents: write # to create the Github release
       id-token: write # for npm trusted publishing
     steps:
       - uses: actions/checkout@v4
@@ -64,7 +64,7 @@ jobs:
 
       # Steps that can be undone come first; npm publishing can't be, so it is last.
       # Both steps are safe to re-run if something fails part way.
-      - name: GitHub release
+      - name: Github release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

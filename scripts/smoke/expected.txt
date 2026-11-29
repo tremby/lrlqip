@@ -1,6 +1,7 @@
 # One image per line: its name here, then the integer lrlqip should print for it,
 # or "transparent" if it should refuse it (exit status 2).
-# The images are synthetic. If the encoder's output legitimately changes,
+# The images are synthetic.
+# If the encoder's output legitimately changes,
 # regenerate these values and bump ALGORITHM_VERSION in src/lib.rs.
 gradient.png -436772
 textured.jpg -103773

@@ -1,13 +1,19 @@
 #!/usr/bin/env bash
 
-# Check that everything is ready to release, and build everything that a release needs.
-# Run it from the nix shell (nix develop), locally or in CI: it is the same check either way.
+# Check that everything is ready to release,
+# and build everything that a release needs.
+# Run it from the nix shell (nix develop), locally or in CI:
+# it is the same check either way.
 # Nothing is published and nothing needs a tag.
 #
-# It checks that the versions agree, runs the formatting, lint and test checks,
-# builds the binaries for every platform (scripts/build-release.sh), tests the npm package
-# with them, and checks the files a release would upload. Afterwards dist/ holds the archives
-# and checksums for the GitHub release and npm/vendor/ the binaries for the npm package.
+# It checks that the versions agree,
+# runs the formatting,
+# lint and test checks,
+# builds the binaries for every platform (scripts/build-release.sh),
+# tests the npm package with them,
+# and checks the files a release would upload.
+# Afterwards dist/ holds the archives and checksums for the Github release
+# and npm/vendor/ the binaries for the npm package.
 #
 # Usage: scripts/release-check.sh [--tag <tag>]
 #   --tag <tag>  also require the tag to be v<version> (the release workflow passes the pushed tag)
