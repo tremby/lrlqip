@@ -5,8 +5,9 @@
 # using Zig as the linker (the crate has only pure-Rust dependencies).
 #
 # The platforms are built in parallel:
-# the release profile's LTO makes most of each build a single-threaded pass,
-# so building them one after another leaves most cores idle.
+# each build has stretches that use only one or two cores
+# (some dependencies, the final codegen and linking),
+# so building them one after another leaves cores idle.
 # Each platform has its own target directory (target/cross/<triple>),
 # because parallel cargo runs sharing one would wait on each other's lock,
 # and its own cargo-zigbuild cache directory (target/cross/<triple>/zigbuild):
