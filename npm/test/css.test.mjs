@@ -21,7 +21,7 @@ function compile(source) {
 }
 
 test("the package's stylesheet is the canonical one, verbatim", () => {
-	assert.equal(readFileSync(join(root, "lqip-decoder.css"), "utf8"), canonical);
+	assert.equal(readFileSync(join(root, "decoder", "decoder.css"), "utf8"), canonical);
 });
 
 test("parse finds the 22 declarations and the original selector", () => {
@@ -59,7 +59,7 @@ test("the decoder modules import nothing, so they are safe in a browser bundle",
 });
 
 test("sass: `rule` with no argument reproduces the full stylesheet", () => {
-	const css = compile(`@use "mixins" as lqip; @include lqip.rule;`);
+	const css = compile(`@use "decoder/sass" as lqip; @include lqip.rule;`);
 	const got = parse(css);
 	// Sass re-serialises selector lists as "a, b"; only whitespace may differ.
 	assert.equal(norm(got.selector), norm(parsed.selector), "the selector must survive Sass quoting");
@@ -67,30 +67,30 @@ test("sass: `rule` with no argument reproduces the full stylesheet", () => {
 });
 
 test("sass: `rule` takes your own selector", () => {
-	const css = compile(`@use "mixins" as lqip; @include lqip.rule(".thumbnail, .hero img");`);
+	const css = compile(`@use "decoder/sass" as lqip; @include lqip.rule(".thumbnail, .hero img");`);
 	const got = parse(css);
 	assert.equal(got.selector, ".thumbnail, .hero img");
 	assert.equal(got.declarations.length, parsed.declarations.length);
 });
 
 test("sass: `decoder` works inside a rule of your own", () => {
-	const css = compile(`@use "mixins" as lqip; .a { color: red; @include lqip.decoder; }`);
+	const css = compile(`@use "decoder/sass" as lqip; .a { color: red; @include lqip.decoder; }`);
 	assert.match(css, /^\.a \{\s+color: red;/);
 	assert.match(css, /--lqip-ca: mod\(round\(down, calc\(\(var\(--lqip\) \+ 524288\) \/ 262144\)\), 4\);/);
 	assert.match(css, /background-image: radial-gradient\(/);
 });
 
 test("sass: the default selector can be configured when the module is loaded", () => {
-	const css = compile(`@use "mixins" as lqip with ($selector: ".lqip"); @include lqip.rule;`);
+	const css = compile(`@use "decoder/sass" as lqip with ($selector: ".lqip"); @include lqip.rule;`);
 	assert.equal(parse(css).selector, ".lqip");
 });
 
 test("sass: loading the module on its own emits no CSS", () => {
-	assert.equal(compile(`@use "mixins" as lqip;`).trim(), "");
+	assert.equal(compile(`@use "decoder/sass" as lqip;`).trim(), "");
 });
 
 test("sass: the mixin body is the stylesheet's body, token for token", () => {
-	const css = compile(`@use "mixins" as lqip; .x { @include lqip.decoder; }`);
+	const css = compile(`@use "decoder/sass" as lqip; .x { @include lqip.decoder; }`);
 	const body = (s) => norm(s.slice(s.indexOf("{") + 1, s.lastIndexOf("}")));
 	assert.equal(body(css), body(canonical.slice(canonical.indexOf("[style*="))));
 });

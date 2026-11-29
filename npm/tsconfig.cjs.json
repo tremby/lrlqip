@@ -4,5 +4,5 @@
 		"module": "nodenext",
 		"outDir": "dist/cjs"
 	},
-	"include": ["src/encoder.ts", "src/decoder.ts"]
+	"include": ["src/encoder.ts", "src/decoder.ts", "src/tailwind.ts"]
 }
