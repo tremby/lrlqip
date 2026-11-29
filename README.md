@@ -1,233 +1,153 @@
 # lrlqip
 
-Encoder for [Lean Rada's CSS-only LQIP scheme](https://leanrada.com/notes/css-only-lqip/).
-It prints one integer per image; `lqip-decoder.css` turns that integer back into a blurry placeholder.
-
-## Usage
-
-First, the encoder is used to produce one integer per image.
-
-- It can be called one image at a time, such as by a custom script:
-
-  ```sh
-  lrlqip assets/images/photo.png
-  ```
-
-- or it can be called over many images or directories at once
-  and automatically manage a file containing the results.
-
-  ```sh
-  lrlqip assets/images --datafile generated/lqips.json
-  ```
-
-You then use the integers output by the encoder in your HTML,
-and include the decoder CSS stylesheet
-(included with this project as [`lqip-decoder.css`](lqip-decoder.css))
-so that they can be rendered:
+Encoder for
+[Lean Rada's CSS-only LQIP scheme](https://leanrada.com/notes/css-only-lqip/).
+It turns each image into one integer,
+which [`lqip-decoder.css`](lqip-decoder.css) renders as a blurry placeholder.
 
 ```html
 <link rel="stylesheet" href="lqip-decoder.css">
 <img src="photo.jpg" loading="lazy" style="--lqip:-92437" width="300" height="225">
 ```
 
-For web projects where it would be useful, an NPM package `lrlqip` exists
-which bundles the encoder binary, a thin JS wrapper around it,
-and the decoder in a few different forms.
+Web projects may prefer the NPM package,
+which bundles the encoder with a JS wrapper
+and the decoder as CSS, Sass, a Tailwind plugin, and JS;
+see [`npm/README.md`](npm/README.md).
 
-```sh
-npm install lrlqip
-```
+## Usage
 
-### Single image
+Run `lrlqip --help` for all the options and details.
 
-Given one image file, `lrlqip` prints the integer and nothing else:
+### One image
 
-- `lrlqip photo.jpg` prints the integer, for example `-92437`
-- Images can be passed in on stdin, such as `cat photo.jpg | lrlqip -`
+`lrlqip photo.jpg` prints the integer, and nothing else.
+Use `-` to read the image from stdin.
 
-Exit status:
-- `0` ok
-- `1` error
-- `2` the image has transparent pixels (nothing is printed; the scheme cannot represent alpha).
-  An alpha channel that is fully opaque is fine.
-
-`-b COLOUR`/`--background COLOUR` (such as `white` or `1a2b3c`)
-composites transparent images onto that colour instead.
+Jpeg, PNG, WebP, Gif, and Jpeg XL are supported.
+Images with transparency are refused with exit status 2,
+unless `-b`/`--background` gives a colour to composite them onto.
+Other errors give exit status 1.
 
 ### Many images
 
-Given several files, or any number of directories,
-`lrlqip` prints results keyed by path.
-You choose a format with `-f`/`--format` (`tsv`, `json`, or `yaml`),
-or keep the results in a datafile, or both.
+Given several files or any directories,
+`lrlqip` prints results keyed by path in the format chosen with `-f`,
+or keeps them in a datafile, or both.
 
 ```sh
-lrlqip -f tsv public/img      # key<TAB>integer, one line per image, sorted by key
-lrlqip -f json a.jpg b.png    # { "a.jpg": -92437, "b.png": 1234 }
-lrlqip -d lqip.json public/img
+lrlqip -f json a.jpg b.png      # { "a.jpg": -92437, "b.png": 1234 }
+lrlqip --strip 1 -d lqip.json public/img
 ```
 
-- Directories are searched recursively, in sorted order, following symlinks.
-  Only `.jpg`, `.jpeg`, `.png`, `.webp`, `.gif` and `.jxl` files are picked up,
-  and names starting with a dot are skipped
-  (a dot-file named on the command line is still processed).
-- Keys are the paths with duplicate slashes and `.` segments removed and `/` as the separator.
-  `--strip N` removes the first N segments (like `tar --strip-components`),
-  so that keys can match the URLs your site serves:
-  `lrlqip --strip 1 -d lqip.json public/img` gives keys like `img/photo.jpg`.
-  The root of an absolute path is not counted as a segment.
-  A path with fewer than N segments, a `..` that isn't stripped away,
-  or two files with the same key is an error.
-- `-j N`/`--jobs N` sets how many images are processed at once.
-  The default is the number of cores.
-  Each image being processed needs up to twice its decoded size in memory
-  (80 MB for a 24 megapixel Jpeg, or 650 MB for Jpeg XL),
-  so lower this for very large images.
-  The output does not change based on it (though extra output on strerr via `--verbose` may).
-
-### Writing results to a file
-
-`-d PATH`/`--datafile PATH` names a file to read, if it exists, and write when the run is done.
-Its format is chosen by extension: `.json`, `.yaml`/`.yml` or `.tsv`
-(or `--datafile-format`).
-With a datafile, nothing is printed to stdout unless you also give `-f`.
-Each entry holds the integer, the SHA-256 of the image file
-(the same as `sha256sum` prints) and the version of the encoding algorithm:
+The datafile is Json, Yaml, or TSV, chosen by extension.
+On later runs only new and changed images are processed.
+Your web application reads it and writes `style="--lqip:<integer>"`:
 
 ```json
 {
-  "img/a.jpg": { "lqip": -92437, "hash": "e3b0c442…", "version": 1 },
-  "img/b.png": { "lqip": 1234, "hash": "ba7816bf…", "version": 1 }
+  "img/a.jpg": { "lqip": -92437, "hash": "e3b0c442…", "version": 2 },
+  "img/b.png": { "lqip": 1234, "hash": "ba7816bf…", "version": 2 }
 }
 ```
 
-Yaml has the same shape. TSV is headerless,
-with the columns key, integer, hash, version.
-Rewriting a Yaml file loses any comments in it.
-A file that is already up to date is not rewritten.
+If you composite onto a background colour
+and your site has several themes, such as light and dark modes,
+you may want one datafile per background colour.
 
-An entry is reused if the image's hash and the algorithm version both match,
-so after a change to the encoder old values are recomputed rather than trusted.
-`--force` recomputes everything.
-Entries for images that weren't part of the run are left alone.
-`--clean` removes entries beneath the directories you gave whose images are no longer there;
-without it, the summary says how many entries it would remove.
-(Named files never cause anything else to be cleaned,
-and if `--strip` consumes a directory's whole path every entry in the file is in its scope.)
+### Options
 
-If you're using `--background` to composite to a given background colour,
-and you have both light and dark modes (or several themes),
-you may want to maintain multiple datafiles, one for each background colour.
+| Option | Effect |
+|---|---|
+| `-b`, `--background COLOUR` | Composite transparent images onto this colour |
+| `-d`, `--datafile PATH` | Read and update this datafile |
+| `--datafile-format FORMAT` | `json`, `yaml`, or `tsv`, overriding the datafile's extension |
+| `-f`, `--format FORMAT` | Print results to stdout as `plain`, `tsv`, `json`, or `yaml` |
+| `--strip N` | Remove this many leading path segments from keys, such as to match URLs |
+| `--force` | Recompute every image, ignoring the datafile |
+| `--clean` | Remove datafile entries for images that have gone |
+| `-j`, `--jobs N` | Number of images to process at once (default: the number of cores) |
+| `-v`, `--verbose` | Name every image and what happened to it |
+| `-q`, `--quiet` | Print only failures |
+| `-h`, `--help` | Print help (`-h` for a summary) |
+| `-V`, `--version` | Print the version |
 
-A web application reads the file and writes `style="--lqip:<integer>"`.
+## Installing
 
-### Failures
+- With Nix: `nix run github:tremby/lrlqip`
+  (or `nix shell` or `nix profile install` with the same flake),
+  or add the flake to your NixOS configuration.
+- With NPM: `npm install lrlqip`, then `npx lrlqip`.
+- Prebuilt binaries are on the Github releases page.
+- From source: `cargo build --release` gives `target/release/lrlqip`.
 
-- Without `--background`, an image with transparent pixels is skipped, gets no entry,
-  and any entry it had before is removed.
-  This does not affect the exit status.
-- Any other failure (unreadable, corrupt, unsupported)
-  is reported on stderr and gives exit status `1`.
-  The image's old entry is kept, and everything else is still processed and written.
-- Problems with the request itself (a missing input, a bad `--strip`, duplicate keys,
-  a malformed datafile) abort before any work is done and leave the datafile untouched.
-- Stderr ends with a summary such as
-  `12 computed, 30 skipped, 3 transparent (1 entry removed), 0 failed`.
-  `-v` names every image and what happened to it; `-q` silences everything except failures.
-  Stdout only ever carries results.
+## Development notes
 
-## Usage with Nix
+`nix develop` gives a shell with everything needed.
 
-- Run without installing: `nix run github:tremby/lrlqip`
-- In a temporary shell: `nix shell github:tremby/lrlqip` then `lrlqip`
-- Install to Nix profile: `nix profile install github:tremby/lrlqip`
-- NixOS: add flake to your `flake.nix` as usual and add it to your packages,
-  then `lrlqip`
-- Development: check out the repo, then `nix develop`,
-  then use standard Rust tools as below
-
-## Building with the Rust toolchain
-
-- Make a build: `cargo build --release`;
-  the binary will then be at `target/release/lrlqip`
-
-## NPM package
-
-`npm/` is a package, also called `lrlqip`, for web projects.
-It bundles prebuilt binaries (`npx lrlqip photo.jpg`)
-and the decoder as plain CSS, Sass mixins, a Tailwind 4 plugin and a JS module,
-so the selector can be chosen by the developer.
-See [`npm/README.md`](npm/README.md) for usage.
-
-## The encoding
+### The encoding
 
 `value = -2^19 + c0<<18 + c1<<16 + c2<<14 + c3<<12 + c4<<10 + c5<<8 + ll<<6 + aaa<<3 + bbb`
 
-- `c0..c5`: six 2-bit cells of a 3x2 grid, row-major,
+- `c0..c5`: six 2-bit cells of a 3×2 grid, row-major,
   each `0.5 + dL` (Oklab lightness relative to the base colour),
-  rounded to 0..3.
+  rounded to 0–3.
 - `ll, aaa, bbb`: base colour in Oklab.
   Decoded as `L = ll/3*0.6+0.2`, `a = aaa/8*0.7-0.35`, `b = (bbb+1)/8*0.7-0.35`
   (note the asymmetric `+1`).
 
-`src/lib.rs::layout` holds these constants;
-`tests/css_contract.rs` parses `lqip-decoder.css` and fails if it disagrees.
+`layout` in `src/lib.rs` holds these constants;
+`tests/css_contract.rs` checks `lqip-decoder.css` against them.
 
-## Fidelity to the original encoder
+### Fidelity to the original encoder
 
-The pipeline follows Lean Rada's script as of the time of writing:
-dominant colour from a 4-colour MMCQ (every 10th pixel),
-then `gamma(2)` -> 3x2 Lanczos3 resize -> LAB sharpen(0.5) -> Oklab.
-The resize, shrink, sharpen and colour round-trip reproduce libvips (what sharp uses) byte for byte;
-this was checked against sharp on real and random images.
-
+The pipeline follows Lean Rada's script.
+Its resize, sharpen, and colour conversions reproduce libvips (which sharp uses)
+byte for byte.
 Known differences:
 
-- Jpeg decoding uses a different decoder from libjpeg,
-  so about 1 Jpeg in 40 can land in a neighbouring bucket.
-  The original also re-encodes Jpegs at quality 80 before choosing the dominant colour;
-  this encoder does not.
-- WebP decoding likewise uses a different decoder from libwebp.
+- Jpeg and WebP use different decoders from libjpeg and libwebp;
+  about 1 Jpeg in 40 lands in a neighbouring bucket.
+- The original re-encodes Jpegs at quality 80
+  before choosing the dominant colour; this encoder does not.
 - Exif orientation is applied (the original ignores it).
-- Embedded colour profiles are converted to sRGB (not checked against the original).
-- Images smaller than 3px wide or 2px tall use nearest-pixel upscaling,
+- Embedded colour profiles are converted to sRGB
+  (not checked against the original).
+- Images smaller than 3×2 pixels use nearest-pixel upscaling,
   not libvips's bicubic.
 
-## Tests
+### Tests
 
-`cargo test` runs the stylesheet contract tests,
-golden values produced by the original encoder on synthetic images generated in the test itself (no fixtures),
-and tests of the command line (single images, directories, datafiles, failures, `--clean`)
-that run the built binary on images generated in the test.
+`cargo test` runs the stylesheet contract,
+golden values from the original encoder, and the command line,
+all on images generated by the tests.
+`npm test` (in `npm/`) checks the CSS forms and the packed package.
 
-If a change could alter the integer produced for the same pixels
-(a quantisation fix, a different sharpen sigma, an image decoder upgrade that changes pixels),
-bump `ALGORITHM_VERSION` in `src/lib.rs` so that datafiles recompute their entries.
+If a change could alter the integer for the same pixels,
+bump `ALGORITHM_VERSION` in `src/lib.rs`
+so that datafiles recompute their entries.
 The golden tests moving is the prompt.
 
-`npm test` (in `npm/`) checks that every CSS form matches `lqip-decoder.css`
-(Sass output and Tailwind 4 output, token for token),
-and packs the package, installs it into a scratch project and uses it.
-
-## Releasing
+### Releasing
 
 Github Actions does the release when a version tag is pushed.
-From the nix shell (`nix develop`):
+From `nix develop`:
 
-1. Run `scripts/set-version.sh minor` (or `major`, `patch`, or an exact version)
-2. Check diffs, and commit the version bump
-3. Run `scripts/release-check.sh` (optional, but it is what CI will run)
-4. Tag it, then push the branch, commit, and tag
-5. Once the release workflow has finished, approve the staged NPM package
+1. `scripts/set-version.sh minor` (or `major`, `patch`, or an exact version)
+2. Check the diff, and commit the version bump
+3. `scripts/release-check.sh` (optional; it is what CI runs)
+4. Tag it, then push the branch and the tag
+5. When the release workflow has finished, approve the staged NPM package
    (`npm stage list`, `npm stage approve`)
 
 ## Licence
 
 MIT; see `LICENCE`.
-This project incorporates or derives from third-party work;
-the notices are in `THIRD-PARTY-NOTICES.md` and must be kept with the affected files:
+Parts derive from third-party work,
+and the notices in `THIRD-PARTY-NOTICES.md` must be kept with them:
 
-- `lqip-decoder.css` and the scheme: leanrada.com (MIT for code samples and algorithms).
+- `lqip-decoder.css` and the scheme: leanrada.com
+  (MIT for code samples and algorithms).
 - `src/quant.rs`: a port of `@lokesh.dhakar/quantize` (MIT).
 - `src/color.rs`: Bjorn Ottosson's Oklab (public domain, MIT alternative).
-- `src/resample.rs`: written from scratch to reproduce libvips (LGPL) behaviour; see the notes.
+- `src/resample.rs`: written from scratch to reproduce libvips (LGPL) behaviour.
