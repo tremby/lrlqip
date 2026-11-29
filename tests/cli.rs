@@ -49,7 +49,7 @@ fn single_file_prints_the_bare_integer() {
 
 	let out = lrlqip().arg(&path).output().unwrap();
 	assert_eq!(out.status.code(), Some(0));
-	let expected = lrlqip::encode_bytes(&png).unwrap().value;
+	let expected = lrlqip::encode_bytes(&png, None).unwrap().value;
 	assert_eq!(text(&out.stdout), format!("{expected}\n"));
 	assert_eq!(text(&out.stderr), "");
 }
@@ -59,7 +59,7 @@ fn stdin_is_read_with_a_dash() {
 	let png = gradient_png();
 	let out = run_stdin(&["-"], &png);
 	assert_eq!(out.status.code(), Some(0));
-	let expected = lrlqip::encode_bytes(&png).unwrap().value;
+	let expected = lrlqip::encode_bytes(&png, None).unwrap().value;
 	assert_eq!(text(&out.stdout), format!("{expected}\n"));
 }
 
@@ -76,6 +76,26 @@ fn transparent_image_exits_2_with_nothing_on_stdout() {
 	assert_eq!(out.status.code(), Some(2));
 	assert_eq!(text(&out.stdout), "");
 	assert!(text(&out.stderr).contains("transparen"));
+}
+
+#[test]
+fn transparent_image_with_a_background_prints_an_integer() {
+	let white = run_stdin(&["-b", "fff", "-"], &rgba_png(10));
+	assert_eq!(white.status.code(), Some(0), "{}", text(&white.stderr));
+	let black = run_stdin(&["--background=#000000", "-"], &rgba_png(10));
+	assert_eq!(black.status.code(), Some(0));
+	assert_eq!(run_stdin(&["-b", "white", "-"], &rgba_png(10)).stdout, white.stdout);
+	assert_eq!(run_stdin(&["-b", "black", "-"], &rgba_png(10)).stdout, black.stdout);
+	assert_ne!(text(&white.stdout), text(&black.stdout));
+	assert_eq!(text(&white.stderr), "");
+}
+
+#[test]
+fn a_bad_background_is_a_usage_error() {
+	let out = run_stdin(&["-b", "red", "-"], &rgba_png(10));
+	assert_eq!(out.status.code(), Some(1));
+	assert_eq!(text(&out.stdout), "");
+	assert!(text(&out.stderr).contains("hex colour"), "{}", text(&out.stderr));
 }
 
 #[test]

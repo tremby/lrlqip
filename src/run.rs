@@ -88,7 +88,7 @@ fn try_run(cli: &Cli) -> Result<ExitCode, String> {
 	// One image file, no datafile, plain output: the original interface.
 	let plain_ok = matches!(cli.format, None | Some(OutFormat::Plain));
 	if cli.datafile.is_none() && plain_ok && cli.inputs.len() == 1 && !cli.inputs[0].is_dir() {
-		return Ok(single::run(&cli.inputs[0]));
+		return Ok(single::run(&cli.inputs[0], cli.background));
 	}
 
 	if cli.inputs.iter().any(|p| p == Path::new("-")) {
@@ -145,7 +145,7 @@ fn try_run(cli: &Cli) -> Result<ExitCode, String> {
 		.jobs
 		.map(|n| n.get())
 		.unwrap_or_else(|| std::thread::available_parallelism().map(|n| n.get()).unwrap_or(1));
-	let outcomes = process(&items, &old, cli.force, jobs);
+	let outcomes = process(&items, &old, cli.force, cli.background, jobs);
 
 	// From here on nothing is fatal: report what went wrong and carry on.
 	let mut new = old.clone();
@@ -298,7 +298,13 @@ fn resolve(inputs: &[PathBuf], strip: usize) -> Result<Resolved, String> {
 /// Process every item on up to `jobs` threads.
 /// The result has one outcome per item, in item order,
 /// whatever order the threads finished in.
-fn process(items: &[Item], old: &Data, force: bool, jobs: usize) -> Vec<Outcome> {
+fn process(
+	items: &[Item],
+	old: &Data,
+	force: bool,
+	background: Option<[u8; 3]>,
+	jobs: usize,
+) -> Vec<Outcome> {
 	let next = AtomicUsize::new(0);
 	let workers = jobs.min(items.len()).max(1);
 	let mut slots: Vec<Option<Outcome>> = items.iter().map(|_| None).collect();
@@ -310,7 +316,7 @@ fn process(items: &[Item], old: &Data, force: bool, jobs: usize) -> Vec<Outcome>
 					loop {
 						let i = next.fetch_add(1, Ordering::Relaxed);
 						let Some(item) = items.get(i) else { break };
-						done.push((i, process_one(item, old, force)));
+						done.push((i, process_one(item, old, force, background)));
 					}
 					done
 				})
@@ -326,7 +332,7 @@ fn process(items: &[Item], old: &Data, force: bool, jobs: usize) -> Vec<Outcome>
 	slots.into_iter().map(|o| o.expect("every item is processed exactly once")).collect()
 }
 
-fn process_one(item: &Item, old: &Data, force: bool) -> Outcome {
+fn process_one(item: &Item, old: &Data, force: bool, background: Option<[u8; 3]>) -> Outcome {
 	let bytes = match std::fs::read(&item.path) {
 		Ok(bytes) => bytes,
 		Err(e) => return Outcome::Failed(e.to_string()),
@@ -336,11 +342,18 @@ fn process_one(item: &Item, old: &Data, force: bool) -> Outcome {
 		&& let Some(entry) = old.get(&item.key)
 		&& entry.hash == hash
 		&& entry.version == ALGORITHM_VERSION
+		// An entry without a background is for an opaque image, which no background affects.
+		&& entry.background.is_none_or(|bg| Some(bg) == background)
 	{
 		return Outcome::Fresh(entry.lqip);
 	}
-	match lrlqip::encode_bytes(&bytes) {
-		Ok(enc) => Outcome::Computed(Entry { lqip: enc.value, hash, version: ALGORITHM_VERSION }),
+	match lrlqip::encode_bytes(&bytes, background) {
+		Ok(enc) => Outcome::Computed(Entry {
+			lqip: enc.value,
+			hash,
+			version: ALGORITHM_VERSION,
+			background: background.filter(|_| enc.composited),
+		}),
 		Err(lrlqip::Error::Transparent) => Outcome::Transparent,
 		Err(e) => Outcome::Failed(e.to_string()),
 	}

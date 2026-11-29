@@ -304,7 +304,7 @@ describe("packed and installed", { skip: !haveBinary && `no vendor/${hostKey} bi
 		const image = png(40, 30, (x, y) => [x * 6, y * 8, 128], 3);
 		const other = png(40, 30, (x, y) => [y * 8, 200 - x * 4, x * 2], 3);
 		const clear = png(8, 8, () => [200, 10, 10, 40], 4);
-		const direct = (file) => Number(spawnSync(join(root, "vendor", hostKey, exe), [file], { encoding: "utf8" }).stdout);
+		const direct = (file, ...args) => Number(spawnSync(join(root, "vendor", hostKey, exe), [...args, file], { encoding: "utf8" }).stdout);
 		let work;
 
 		before(() => {
@@ -350,6 +350,20 @@ describe("packed and installed", { skip: !haveBinary && `no vendor/${hostKey} bi
 			assert.deepEqual(got, { path: null, bytes: null });
 		});
 
+		test("encode composites a transparent image onto a background", () => {
+			const got = api(`console.log(JSON.stringify({
+				path: await encoder.encode("imgs/clear.png", { background: "#fff" }),
+				bytes: await encoder.encode(readFileSync("imgs/clear.png"), { background: "fff" }),
+				named: await encoder.encode("imgs/clear.png", { background: "white" }),
+				opaque: await encoder.encode("imgs/a.png", { background: "#000" }),
+				bad: await encoder.encode("imgs/a.png", { background: "red" }).catch((e) => e.message),
+			}));`);
+			const white = direct(join(work, "imgs/clear.png"), "-b", "fff");
+			assert.ok(Number.isInteger(white));
+			assert.deepEqual(got, { path: white, bytes: white, named: white, opaque: a(), bad: got.bad });
+			assert.match(got.bad, /hex colour/);
+		});
+
 		test("encode rejects, with the reason, when the image can't be read or decoded", () => {
 			const got = api(`const fail = (p) => p.then(() => "resolved", (e) => e.message);
 				console.log(JSON.stringify({
@@ -380,6 +394,12 @@ describe("packed and installed", { skip: !haveBinary && `no vendor/${hostKey} bi
 			assert.deepEqual(got, [{ "a.png": a(), "sub/b.png": b() }, { "-x.png": a(), "imgs/a.png": a() }, {}]);
 		});
 
+		test("encodeMany includes transparent images given a background", () => {
+			const got = api(`console.log(JSON.stringify(await encoder.encodeMany(["imgs"], { background: "#fff" })));`);
+			const white = direct(join(work, "imgs/clear.png"), "-b", "fff");
+			assert.deepEqual(got, { "imgs/a.png": a(), "imgs/clear.png": white, "imgs/sub/b.png": b() });
+		});
+
 		test("encodeMany rejects, with no partial result, on a failed image or an invalid request", () => {
 			const got = api(`const fail = (p) => p.then(() => "resolved", (e) => e.name + ": " + e.message);
 				console.log(JSON.stringify({
@@ -403,7 +423,8 @@ describe("packed and installed", { skip: !haveBinary && `no vendor/${hostKey} bi
 
 				const one: Promise<number | null> = encode("a.png");
 				const bytes: Promise<number | null> = encode(new Uint8Array(0));
-				const many: Promise<Record<string, number>> = encodeMany(["img"], { strip: 1, jobs: 2 });
+				const many: Promise<Record<string, number>> = encodeMany(["img"], { strip: 1, jobs: 2, background: "#fff" });
+				const flat: Promise<number | null> = encode("a.png", { background: "#fff" });
 				const path: string = binaryPath();
 				const sel: string = selector;
 				const first: "mod(round(down, calc((var(--lqip) + 524288) / 262144)), 4)" = declarations["--lqip-ca"];
@@ -417,7 +438,10 @@ describe("packed and installed", { skip: !haveBinary && `no vendor/${hostKey} bi
 				// @ts-expect-error the declarations are read-only
 				declarations["--lqip-ca"] = "x";
 
-				export { one, bytes, many, path, sel, first };
+				// @ts-expect-error the background is a string
+				encode("a.png", { background: 0xffffff });
+
+				export { one, bytes, many, flat, path, sel, first };
 			`;
 			writeFileSync(join(project, "check.mts"), consumer);
 			writeFileSync(join(project, "check.cts"), consumer);

@@ -100,7 +100,7 @@ fn png_and_rgba_png_roundtrip_through_decoder() {
 	DynamicImage::ImageRgb8(img.clone())
 		.write_to(&mut Cursor::new(&mut png), ImageFormat::Png)
 		.unwrap();
-	let from_png = encode_bytes(&png).unwrap().value;
+	let from_png = encode_bytes(&png, None).unwrap().value;
 	assert_eq!(from_png, 174748); // same as the golden entry for this image
 
 	// An alpha channel that is fully opaque must encode identically.
@@ -110,7 +110,7 @@ fn png_and_rgba_png_roundtrip_through_decoder() {
 	});
 	let mut png = Vec::new();
 	DynamicImage::ImageRgba8(rgba).write_to(&mut Cursor::new(&mut png), ImageFormat::Png).unwrap();
-	assert_eq!(encode_bytes(&png).unwrap().value, from_png);
+	assert_eq!(encode_bytes(&png, None).unwrap().value, from_png);
 }
 
 #[test]
@@ -118,7 +118,7 @@ fn jpeg_decodes_and_encodes() {
 	let img = DynamicImage::ImageRgb8(rgb_image(0, 120, 80, 0));
 	let mut jpg = Vec::new();
 	img.write_to(&mut Cursor::new(&mut jpg), ImageFormat::Jpeg).unwrap();
-	let v = encode_bytes(&jpg).unwrap().value;
+	let v = encode_bytes(&jpg, None).unwrap().value;
 	assert!((-(1 << 19)..(1 << 19)).contains(&v));
 }
 
@@ -126,16 +126,51 @@ fn jpeg_decodes_and_encodes() {
 fn transparent_pixels_are_refused() {
 	let mut rgba = RgbaImage::from_pixel(8, 8, Rgba([10, 20, 30, 255]));
 	rgba.put_pixel(3, 3, Rgba([10, 20, 30, 254])); // a single translucent pixel is enough
-	assert!(matches!(encode_image(&DynamicImage::ImageRgba8(rgba)), Err(Error::Transparent)));
+	assert!(matches!(encode_image(&DynamicImage::ImageRgba8(rgba), None), Err(Error::Transparent)));
 
 	let mut png = Vec::new();
 	DynamicImage::ImageRgba8(RgbaImage::from_pixel(4, 4, Rgba([1, 2, 3, 0])))
 		.write_to(&mut Cursor::new(&mut png), ImageFormat::Png)
 		.unwrap();
-	assert!(matches!(encode_bytes(&png), Err(Error::Transparent)));
+	assert!(matches!(encode_bytes(&png, None), Err(Error::Transparent)));
+}
+
+#[test]
+fn transparent_pixels_are_composited_onto_a_background() {
+	let (w, h) = (40u32, 30u32);
+	let rgba = RgbaImage::from_fn(w, h, |x, y| {
+		Rgba([(x * 6) as u8, (y * 8) as u8, 200, ((x * 7 + y * 13) % 256) as u8])
+	});
+	let bg = [30, 160, 250];
+	// The same compositing worked out in floating point.
+	let flat: Vec<[u8; 3]> = rgba
+		.pixels()
+		.map(|p| {
+			let a = p.0[3] as f64 / 255.0;
+			[0, 1, 2].map(|i| (p.0[i] as f64 * a + bg[i] as f64 * (1.0 - a)).round() as u8)
+		})
+		.collect();
+	let expected = encode_rgb(&flat, w as usize, h as usize).unwrap().value;
+	let got = encode_image(&DynamicImage::ImageRgba8(rgba), Some(bg)).unwrap();
+	assert_eq!(got.value, expected);
+	assert!(got.composited);
+}
+
+#[test]
+fn a_background_changes_nothing_for_an_opaque_image() {
+	let img = rgb_image(2, 64, 48, 1);
+	let rgba = RgbaImage::from_fn(64, 48, |x, y| {
+		let p = img.get_pixel(x, y).0;
+		Rgba([p[0], p[1], p[2], 255])
+	});
+	for img in [DynamicImage::ImageRgb8(img), DynamicImage::ImageRgba8(rgba)] {
+		let enc = encode_image(&img, Some([255, 0, 0])).unwrap();
+		assert_eq!(enc.value, 174748);
+		assert!(!enc.composited);
+	}
 }
 
 #[test]
 fn garbage_is_a_decode_error_not_a_panic() {
-	assert!(matches!(encode_bytes(b"definitely not an image"), Err(Error::Decode(_))));
+	assert!(matches!(encode_bytes(b"definitely not an image", None), Err(Error::Decode(_))));
 }

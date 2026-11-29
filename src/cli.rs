@@ -37,16 +37,18 @@ impl OutFormat {
 	version,
 	after_help = "\
 Images with alpha channels are accepted as long as every pixel is at full
-opacity. A transparent image has no entry in the output or the datafile. With a
-single image and no options it exits with code 2 and prints nothing; in a
-multi-image run it is skipped, and any entry it had in the datafile is removed.
+opacity, unless --background is given. Without it, a transparent image has no
+entry in the output or the datafile. With a single image it exits with code 2
+and prints nothing; in a multi-image run it is skipped, and any entry it had in
+the datafile is removed.
 
-A datafile maps each key to { lqip, hash, version }. An entry is reused if the
-SHA-256 of the image and the encoder's algorithm version are unchanged. Keys are
-paths with --strip leading segments removed and forward slashes. Entries for
+A datafile maps each key to { lqip, hash, version }, plus background for an
+image that was composited onto one. An entry is reused if the SHA-256 of the
+image, the encoder's algorithm version and any background are unchanged. Keys
+are paths with --strip leading segments removed and forward slashes. Entries for
 images that were not part of the run are left alone, even with --clean, which
-only removes entries beneath the directories given as inputs whose images are
-no longer there.
+only removes entries beneath the directories given as inputs whose images are no
+longer there.
 
 Progress and problems go to stderr, never stdout. Failures are always shown.
 
@@ -57,6 +59,11 @@ pub struct Cli {
 	/// skipping names that start with a dot), or "-" to read one image from stdin
 	#[arg(value_name = "INPUT", required = true)]
 	pub inputs: Vec<PathBuf>,
+
+	/// Composite images with transparency onto this colour instead of refusing them.
+	/// A hex colour such as fff or 1a2b3c (the # is optional), or black or white
+	#[arg(short, long, value_name = "COLOUR", value_parser = parse_background)]
+	pub background: Option<[u8; 3]>,
 
 	/// Read this file if it exists and write it when done; Json, Yaml or TSV by extension
 	#[arg(short, long, value_name = "PATH")]
@@ -95,4 +102,9 @@ pub struct Cli {
 	/// so lower this for very large images
 	#[arg(short, long, value_name = "N")]
 	pub jobs: Option<NonZeroUsize>,
+}
+
+fn parse_background(s: &str) -> Result<[u8; 3], String> {
+	lrlqip::parse_colour(s)
+		.ok_or_else(|| "expected black, white, or a hex colour such as fff or 1a2b3c".into())
 }

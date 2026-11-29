@@ -37,7 +37,7 @@ The datafile is Json, Yaml, or TSV, chosen by extension by default.
 See the output of the `--help` flag
 or [the encoder's readme](https://github.com/tremby/lrlqip#readme)
 for full details and more options,
-including keys and `--strip`, `--clean`, `--format`,
+including keys and `--strip`, `--clean`, `--format`, `--background`,
 and how failures and transparent images are handled.
 
 Binaries are bundled for linux-x64, linux-arm64,
@@ -57,7 +57,8 @@ import { encode, encodeMany } from "lrlqip/encoder";
 // One image, by path or as bytes: the integer, or null if it has transparent pixels
 const lqip = await encode("public/img/photo.jpg");
 
-// Many images, by key. Takes files and directories, and the --strip and --jobs options.
+// Many images, by key.
+// Takes files and directories, and the --strip, --jobs and --background options.
 const lqips = await encodeMany(["public/img"], { strip: 1 });
 // { "img/photo.jpg": -92437, "img/other.png": 1234, … }
 ```
@@ -65,7 +66,7 @@ const lqips = await encodeMany(["public/img"], { strip: 1 });
 Both reject, with the binary's error message, if an image can't be read or decoded.
 `encodeMany` also rejects if any one image fails,
 and returns no partial result;
-transparent images are simply absent from it.
+transparent images are simply absent from it, unless `background` is given.
 
 Each `encode` call starts a process.
 For many images, `encodeMany` is faster

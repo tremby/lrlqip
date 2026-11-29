@@ -51,6 +51,9 @@ Exit status:
 - `2` the image has transparent pixels (nothing is printed; the scheme cannot represent alpha).
   An alpha channel that is fully opaque is fine.
 
+`-b COLOUR`/`--background COLOUR` (such as `white` or `1a2b3c`)
+composites transparent images onto that colour instead.
+
 ### Many images
 
 Given several files, or any number of directories,
@@ -115,7 +118,7 @@ A web application reads the file and writes `style="--lqip:<integer>"`.
 
 ### Failures
 
-- An image with transparent pixels is skipped, gets no entry,
+- Without `--background`, an image with transparent pixels is skipped, gets no entry,
   and any entry it had before is removed.
   This does not affect the exit status.
 - Any other failure (unreadable, corrupt, unsupported)

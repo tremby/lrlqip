@@ -91,6 +91,8 @@ pub struct Details {
 #[derive(Debug, Clone)]
 pub struct Encoded {
 	pub value: i32,
+	/// Whether the image had transparency and was composited onto a background.
+	pub composited: bool,
 	pub details: Details,
 }
 
@@ -158,24 +160,50 @@ pub fn encode_rgb(rgb: &[[u8; 3]], w: usize, h: usize) -> Result<Encoded, Error>
 	let packed = cells_bits + (ll << layout::LL_SHIFT) + (aaa << layout::AAA_SHIFT) + bbb;
 	Ok(Encoded {
 		value: packed as i32 - layout::OFFSET,
+		composited: false,
 		details: Details { dominant, ll, aaa, bbb, cells, q },
 	})
 }
 
-/// Encode a decoded image.
-/// Fails with `Error::Transparent` if any pixel is not fully opaque.
-pub fn encode_image(img: &DynamicImage) -> Result<Encoded, Error> {
-	if img.color().has_alpha() && img.to_rgba8().pixels().any(|p| p.0[3] != 255) {
-		return Err(Error::Transparent);
-	}
-	let rgb = img.to_rgb8();
-	let (w, h) = (rgb.width() as usize, rgb.height() as usize);
-	let pixels: Vec<[u8; 3]> = rgb.pixels().map(|p| p.0).collect();
-	encode_rgb(&pixels, w, h)
+/// Composite a colour channel onto a background channel, in gamma-encoded sRGB as browsers do,
+/// rounding to the nearest value.
+fn over(c: u8, alpha: u8, bg: u8) -> u8 {
+	let (c, alpha, bg) = (u32::from(c), u32::from(alpha), u32::from(bg));
+	((c * alpha + bg * (255 - alpha) + 127) / 255) as u8
 }
 
-/// Decode (Jpeg or PNG, honouring Exif orientation) and encode.
-pub fn encode_bytes(bytes: &[u8]) -> Result<Encoded, Error> {
+/// Encode a decoded image.
+///
+/// If any pixel is not fully opaque, the image is composited onto `background` (an sRGB
+/// colour) if one is given, and otherwise refused with `Error::Transparent`.
+pub fn encode_image(img: &DynamicImage, background: Option<[u8; 3]>) -> Result<Encoded, Error> {
+	let (w, h) = (img.width() as usize, img.height() as usize);
+	if !img.color().has_alpha() {
+		let pixels: Vec<[u8; 3]> = img.to_rgb8().pixels().map(|p| p.0).collect();
+		return encode_rgb(&pixels, w, h);
+	}
+	let rgba = img.to_rgba8();
+	let opaque = rgba.pixels().all(|p| p.0[3] == 255);
+	let bg = match background {
+		_ if opaque => [0; 3],
+		Some(bg) => bg,
+		None => return Err(Error::Transparent),
+	};
+	let pixels: Vec<[u8; 3]> = rgba
+		.pixels()
+		.map(|p| {
+			let [r, g, b, a] = p.0;
+			[over(r, a, bg[0]), over(g, a, bg[1]), over(b, a, bg[2])]
+		})
+		.collect();
+	drop(rgba);
+	let mut encoded = encode_rgb(&pixels, w, h)?;
+	encoded.composited = !opaque;
+	Ok(encoded)
+}
+
+/// Decode (Jpeg or PNG, honouring Exif orientation) and encode, as `encode_image` does.
+pub fn encode_bytes(bytes: &[u8], background: Option<[u8; 3]>) -> Result<Encoded, Error> {
 	let mut decoder = ImageReader::new(Cursor::new(bytes))
 		.with_guessed_format()
 		.map_err(image::ImageError::IoError)?
@@ -183,5 +211,63 @@ pub fn encode_bytes(bytes: &[u8]) -> Result<Encoded, Error> {
 	let orientation = decoder.orientation()?;
 	let mut img = DynamicImage::from_decoder(decoder)?;
 	img.apply_orientation(orientation);
-	encode_image(&img)
+	encode_image(&img, background)
+}
+
+/// Parse a hex colour such as `fff`, `#fff` or `#1a2b3c`, or `black` or `white`.
+pub fn parse_colour(s: &str) -> Option<[u8; 3]> {
+	if s.eq_ignore_ascii_case("black") {
+		return Some([0; 3]);
+	}
+	if s.eq_ignore_ascii_case("white") {
+		return Some([255; 3]);
+	}
+	let hex = s.strip_prefix('#').unwrap_or(s);
+	if !hex.bytes().all(|b| b.is_ascii_hexdigit()) {
+		return None;
+	}
+	let digit = |i: usize| u8::from_str_radix(&hex[i..i + 1], 16).ok();
+	match hex.len() {
+		3 => Some([digit(0)? * 17, digit(1)? * 17, digit(2)? * 17]),
+		6 => Some([0, 2, 4].map(|i| u8::from_str_radix(&hex[i..i + 2], 16).unwrap())),
+		_ => None,
+	}
+}
+
+/// A colour as `#rrggbb`.
+pub fn colour_hex([r, g, b]: [u8; 3]) -> String {
+	format!("#{r:02x}{g:02x}{b:02x}")
+}
+
+#[cfg(test)]
+mod tests {
+	use super::*;
+
+	#[test]
+	fn over_rounds_to_nearest_and_keeps_the_extremes() {
+		assert_eq!(over(200, 255, 0), 200);
+		assert_eq!(over(200, 0, 17), 17);
+		assert_eq!(over(255, 128, 0), 128);
+		assert_eq!(over(0, 128, 255), 127);
+		assert_eq!(over(100, 1, 0), 0); // 0.39
+		assert_eq!(over(100, 2, 0), 1); // 0.78
+	}
+
+	#[test]
+	fn colours() {
+		for (s, c) in [
+			("fff", [255, 255, 255]),
+			("#000", [0, 0, 0]),
+			("#1a2B3c", [0x1a, 0x2b, 0x3c]),
+			("8f0", [0x88, 0xff, 0x00]),
+			("white", [255, 255, 255]),
+			("Black", [0, 0, 0]),
+		] {
+			assert_eq!(parse_colour(s), Some(c), "{s}");
+		}
+		for s in ["", "#", "ff", "ffff", "#fffffff", "ggg", "#+12345", "red", "fff "] {
+			assert_eq!(parse_colour(s), None, "{s}");
+		}
+		assert_eq!(colour_hex([0x1a, 0x2b, 0xff]), "#1a2bff");
+	}
 }

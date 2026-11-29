@@ -116,23 +116,39 @@ function failure(result: Finished): Error {
 	return new Error(message);
 }
 
+export interface EncodeOptions {
+	/**
+	 * Composite images with transparency onto this colour instead of refusing them.
+	 * A hex colour such as `"#fff"` or `"#1a2b3c"`, or `"black"` or `"white"`.
+	 */
+	background?: string;
+}
+
+function backgroundArguments(background: string | undefined): string[] {
+	return background === undefined ? [] : [`--background=${background}`];
+}
+
 /**
  * The integer for the `--lqip` custom property of one image.
  *
  * A string is the path of an image file; bytes are the contents of one.
  * Jpeg and PNG are supported.
  *
- * Resolves to `null` if the image has transparent pixels,
+ * Resolves to `null` if the image has transparent pixels and no `background` was given,
  * since the scheme can't represent them.
  * Rejects if the image can't be read or decoded.
  *
  * This starts a process per call.
  * For many images use {@link encodeMany}.
  */
-export async function encode(input: string | Uint8Array): Promise<number | null> {
+export async function encode(
+	input: string | Uint8Array,
+	{ background }: EncodeOptions = {},
+): Promise<number | null> {
+	const args = backgroundArguments(background);
 	const result = typeof input === "string"
-		? await run(["--", pathArgument(input)])
-		: await run(["-"], input);
+		? await run([...args, "--", pathArgument(input)])
+		: await run([...args, "-"], input);
 	if (result.status === 2) return null;
 	if (result.status !== 0) throw failure(result);
 	const value = Number(result.stdout.trim());
@@ -141,7 +157,7 @@ export async function encode(input: string | Uint8Array): Promise<number | null>
 	return value;
 }
 
-export interface EncodeManyOptions {
+export interface EncodeManyOptions extends EncodeOptions {
 	/**
 	 * Remove this many leading path segments from the keys.
 	 * The root of an absolute path doesn't count as a segment.
@@ -158,17 +174,17 @@ export interface EncodeManyOptions {
  * (skipping names that start with a dot).
  * The keys of the result are the paths with duplicate slashes and `.` segments removed
  * and `/` as the separator, less any `strip` leading segments.
- * Images with transparent pixels have no entry.
+ * Images with transparent pixels have no entry, unless `background` is given.
  *
  * Rejects, with no partial result, if any image can't be read or decoded,
  * or if the inputs are invalid (a missing path, two files with the same key).
  */
 export async function encodeMany(
 	inputs: readonly string[],
-	{ strip, jobs }: EncodeManyOptions = {},
+	{ strip, jobs, background }: EncodeManyOptions = {},
 ): Promise<Record<string, number>> {
 	if (inputs.length === 0) return {};
-	const args = ["-q", "-f", "json"];
+	const args = ["-q", "-f", "json", ...backgroundArguments(background)];
 	if (strip !== undefined) {
 		if (!Number.isInteger(strip) || strip < 0)
 			throw new RangeError("strip must be a non-negative integer");

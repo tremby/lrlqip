@@ -31,7 +31,7 @@ fn transparent_png() -> Vec<u8> {
 }
 
 fn lqip_of(bytes: &[u8]) -> i32 {
-	lrlqip::encode_bytes(bytes).unwrap().value
+	lrlqip::encode_bytes(bytes, None).unwrap().value
 }
 
 fn sha256(bytes: &[u8]) -> String {
@@ -454,6 +454,38 @@ fn an_entry_for_an_image_that_became_transparent_is_removed_and_reported() {
 	assert!(!s.read("d.tsv").contains("b.png"));
 	assert!(s.read("d.tsv").contains("a.png"));
 	assert!(err(&o).contains("b.png") && err(&o).contains("removed"), "{}", err(&o));
+}
+
+#[test]
+fn with_a_background_transparent_images_get_entries_that_record_it() {
+	let s = Site::new();
+	s.put("a.png", &png(1));
+	s.put("b.png", &transparent_png());
+	let o = s.run(&["-d", "d.tsv", "-b", "abc", "."]);
+	assert_eq!(code(&o), 0, "{}", err(&o));
+	assert_eq!(err(&o), "lrlqip: 2 computed, 0 skipped, 0 transparent, 0 failed\n");
+	let d = s.read("d.tsv");
+	let lines: Vec<&str> = d.lines().collect();
+	assert_eq!(lines[0].split('\t').count(), 4, "an opaque image records no background");
+	let tail = format!("\t{}\t#aabbcc", lrlqip::ALGORITHM_VERSION);
+	assert!(lines[1].starts_with("b.png\t") && lines[1].ends_with(&tail), "{d}");
+
+	// The same background again reuses both entries.
+	let o = s.run(&["-d", "d.tsv", "-b", "#aabbcc", "."]);
+	assert!(err(&o).contains("0 computed, 2 skipped"), "{}", err(&o));
+
+	// Another background recomputes only the transparent image.
+	let o = s.run(&["-d", "d.tsv", "-b", "000", "."]);
+	assert!(err(&o).contains("1 computed, 1 skipped"), "{}", err(&o));
+	let d2 = s.read("d.tsv");
+	assert_eq!(d2.lines().next(), Some(lines[0]));
+	assert!(d2.lines().nth(1).unwrap().ends_with("\t#000000"), "{d2}");
+	assert_ne!(d2.lines().nth(1), Some(lines[1]));
+
+	// No background: the transparent image's entry is removed as usual.
+	let o = s.run(&["-d", "d.tsv", "."]);
+	assert!(err(&o).contains("1 skipped, 1 transparent (1 entry removed)"), "{}", err(&o));
+	assert_eq!(s.read("d.tsv"), format!("{}\n", lines[0]));
 }
 
 #[test]

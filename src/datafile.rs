@@ -1,13 +1,16 @@
-//! The datafile: a map from key to `{ lqip, hash, version }`, in Json, Yaml or TSV.
+//! The datafile: a map from key to `{ lqip, hash, version, background? }`, in Json, Yaml or TSV.
 //!
 //! * `lqip` is the integer for the `--lqip` property.
 //! * `hash` is the SHA-256 of the image file's bytes, as 64 hex digits (what `sha256sum` prints).
 //! * `version` is `lrlqip::ALGORITHM_VERSION` at the time the entry was computed.
+//! * `background`, as `#rrggbb`, is only there if the image had transparency
+//!   and was composited onto that colour.
 //!
-//! An entry is up to date only if both the hash and the version match.
+//! An entry is up to date only if the hash and the version match,
+//! and so does the background if it has one.
 //!
 //! Json and Yaml files are a flat map sorted by key. TSV is headerless, with the columns
-//! `key`, `lqip`, `hash`, `version`, one row per entry, sorted by key.
+//! `key`, `lqip`, `hash`, `version` and optionally `background`, one row per entry, sorted by key.
 //! Rewriting a hand-edited Yaml file loses its comments.
 
 use sha2::{Digest, Sha256};
@@ -24,6 +27,7 @@ pub struct Entry {
 	pub lqip: i32,
 	pub hash: String,
 	pub version: u32,
+	pub background: Option<[u8; 3]>,
 }
 
 /// Entries by key, in key order.
@@ -98,19 +102,28 @@ pub fn parse(format: Format, text: &str) -> Result<Data, DataError> {
 	}
 }
 
-const FIELDS: [&str; 3] = ["lqip", "hash", "version"];
+const FIELDS: [&str; 4] = ["lqip", "hash", "version", "background"];
 
+/// `background` is `None` if the field is absent, and `Some(None)` if it isn't a string.
 fn make_entry(
 	key: &str,
 	lqip: Option<i64>,
 	hash: Option<&str>,
 	version: Option<i64>,
+	background: Option<Option<&str>>,
 ) -> Result<Entry, DataError> {
 	let lqip = lqip.and_then(|n| i32::try_from(n).ok());
 	let version = version.and_then(|n| u32::try_from(n).ok());
+	let background = match background {
+		None => None,
+		Some(s) => match s.and_then(lrlqip::parse_colour) {
+			Some(colour) => Some(colour),
+			None => return fail(format!("{key:?}: expected a hex colour for background")),
+		},
+	};
 	match (lqip, hash, version) {
 		(Some(lqip), Some(hash), Some(version)) if !hash.is_empty() => {
-			Ok(Entry { lqip, hash: hash.to_string(), version })
+			Ok(Entry { lqip, hash: hash.to_string(), version, background })
 		}
 		_ => fail(format!(
 			"{key:?}: expected an integer lqip, a string hash and a non-negative integer version"
@@ -137,6 +150,7 @@ fn parse_json(text: &str) -> Result<Data, DataError> {
 			fields.get("lqip").and_then(|v| v.as_i64()),
 			fields.get("hash").and_then(|v| v.as_str()),
 			fields.get("version").and_then(|v| v.as_i64()),
+			fields.get("background").map(|v| v.as_str()),
 		)?;
 		data.insert(key.clone(), entry);
 	}
@@ -167,7 +181,16 @@ fn parse_yaml(text: &str) -> Result<Data, DataError> {
 				return fail(format!("{key:?}: unknown field {name:?}"));
 			}
 		}
-		let entry = make_entry(key, v["lqip"].as_i64(), v["hash"].as_str(), v["version"].as_i64())?;
+		let background = fields
+			.contains_key(&Yaml::String("background".into()))
+			.then(|| v["background"].as_str());
+		let entry = make_entry(
+			key,
+			v["lqip"].as_i64(),
+			v["hash"].as_str(),
+			v["version"].as_i64(),
+			background,
+		)?;
 		data.insert(key.to_string(), entry);
 	}
 	Ok(data)
@@ -181,16 +204,23 @@ fn parse_tsv(text: &str) -> Result<Data, DataError> {
 		}
 		let n = i + 1;
 		let cols: Vec<&str> = line.split('\t').collect();
-		let [key, lqip, hash, version] = cols[..] else {
-			return fail(format!(
-				"line {n}: expected 4 tab-separated columns (key, lqip, hash, version)"
-			));
+		let (key, lqip, hash, version, background) = match cols[..] {
+			[key, lqip, hash, version] => (key, lqip, hash, version, None),
+			[key, lqip, hash, version, background] => (key, lqip, hash, version, Some(background)),
+			_ => {
+				return fail(format!(
+					"line {n}: expected 4 or 5 tab-separated columns \
+					(key, lqip, hash, version, optionally background)"
+				));
+			}
 		};
 		if key.is_empty() {
 			return fail(format!("line {n}: empty key"));
 		}
-		let entry = make_entry(key, lqip.parse().ok(), Some(hash), version.parse().ok())
-			.map_err(|e| DataError(format!("line {n}: {e}")))?;
+		let background = background.map(Some);
+		let entry =
+			make_entry(key, lqip.parse().ok(), Some(hash), version.parse().ok(), background)
+				.map_err(|e| DataError(format!("line {n}: {e}")))?;
 		if data.insert(key.to_string(), entry).is_some() {
 			return fail(format!("line {n}: duplicate key {key:?}"));
 		}
@@ -216,8 +246,12 @@ pub fn render(format: Format, data: &Data) -> Result<String, DataError> {
 	match format {
 		Format::Json => {
 			let rows = data.iter().map(|(key, e)| {
+				let background = match e.background {
+					Some(bg) => format!(", \"background\": \"{}\"", lrlqip::colour_hex(bg)),
+					None => String::new(),
+				};
 				format!(
-					"{}: {{ \"lqip\": {}, \"hash\": {}, \"version\": {} }}",
+					"{}: {{ \"lqip\": {}, \"hash\": {}, \"version\": {}{background} }}",
 					json_string(key),
 					e.lqip,
 					json_string(&e.hash),
@@ -233,6 +267,10 @@ pub fn render(format: Format, data: &Data) -> Result<String, DataError> {
 				fields.insert(Yaml::String("lqip".into()), Yaml::Integer(e.lqip.into()));
 				fields.insert(Yaml::String("hash".into()), Yaml::String(e.hash.clone()));
 				fields.insert(Yaml::String("version".into()), Yaml::Integer(e.version.into()));
+				if let Some(bg) = e.background {
+					let bg = Yaml::String(lrlqip::colour_hex(bg));
+					fields.insert(Yaml::String("background".into()), bg);
+				}
 				top.insert(Yaml::String(key.clone()), Yaml::Hash(fields));
 			}
 			emit_yaml(top)
@@ -241,7 +279,11 @@ pub fn render(format: Format, data: &Data) -> Result<String, DataError> {
 			let mut out = String::new();
 			for (key, e) in data {
 				check_tsv_key(key)?;
-				out.push_str(&format!("{key}\t{}\t{}\t{}\n", e.lqip, e.hash, e.version));
+				out.push_str(&format!("{key}\t{}\t{}\t{}", e.lqip, e.hash, e.version));
+				if let Some(bg) = e.background {
+					out.push_str(&format!("\t{}", lrlqip::colour_hex(bg)));
+				}
+				out.push('\n');
 			}
 			Ok(out)
 		}
@@ -333,7 +375,7 @@ mod tests {
 	const H_EXPONENT: &str = "0e12345678901234567890123456789012345678901234567890123456789012";
 
 	fn entry(lqip: i32, hash: &str) -> Entry {
-		Entry { lqip, hash: hash.to_string(), version: 1 }
+		Entry { lqip, hash: hash.to_string(), version: 1, background: None }
 	}
 
 	fn awkward() -> Data {
@@ -361,7 +403,13 @@ mod tests {
 		let hashes = [H1, H_DIGITS, H_EXPONENT];
 		keys.iter()
 			.enumerate()
-			.map(|(i, k)| (k.to_string(), entry(i as i32 * 1000 - 9000, hashes[i % 3])))
+			.map(|(i, k)| {
+				let mut e = entry(i as i32 * 1000 - 9000, hashes[i % 3]);
+				if i % 4 == 1 {
+					e.background = Some([i as u8, 0xab, 0]);
+				}
+				(k.to_string(), e)
+			})
 			.collect()
 	}
 
@@ -414,6 +462,23 @@ mod tests {
 	}
 
 	#[test]
+	fn background_layout() {
+		let mut data = Data::new();
+		data.insert("a.png".into(), Entry { background: Some([255, 0, 0x10]), ..entry(-5, H1) });
+		let json = render(Format::Json, &data).unwrap();
+		assert_eq!(
+			json,
+			format!(
+				"{{\n  \"a.png\": {{ \"lqip\": -5, \"hash\": \"{H1}\", \"version\": 1, \"background\": \"#ff0010\" }}\n}}\n"
+			)
+		);
+		let yaml = render(Format::Yaml, &data).unwrap();
+		assert!(yaml.ends_with("version: 1\n  background: \"#ff0010\"\n"), "{yaml}");
+		let tsv = render(Format::Tsv, &data).unwrap();
+		assert_eq!(tsv, format!("a.png\t-5\t{H1}\t1\t#ff0010\n"));
+	}
+
+	#[test]
 	fn yaml_layout() {
 		let mut data = Data::new();
 		data.insert("img/a.png".into(), entry(-5, H1));
@@ -443,7 +508,10 @@ mod tests {
 		let text = format!("\u{feff}a.png\t1\t{H1}\t1\r\n\r\nb.png\t-2\t{H1}\t3\r\n");
 		let data = parse(Format::Tsv, &text).unwrap();
 		assert_eq!(data.len(), 2);
-		assert_eq!(data["b.png"], Entry { lqip: -2, hash: H1.into(), version: 3 });
+		assert_eq!(
+			data["b.png"],
+			Entry { lqip: -2, hash: H1.into(), version: 3, background: None }
+		);
 	}
 
 	#[test]
@@ -463,7 +531,18 @@ mod tests {
 			(Format::Yaml, "a:\n  lqip: 1\n  hash: h\n  version: 1\n  extra: 1\n"),
 			(Format::Yaml, "a:\n  lqip: 1\n  hash: h\n  version: 1\n---\nb: 1\n"),
 			(Format::Tsv, "a.png\t1\th\n"),
+			(
+				Format::Json,
+				"{\"a\": {\"lqip\": 1, \"hash\": \"h\", \"version\": 1, \"background\": 1}}",
+			),
+			(
+				Format::Json,
+				"{\"a\": {\"lqip\": 1, \"hash\": \"h\", \"version\": 1, \"background\": \"red\"}}",
+			),
+			(Format::Yaml, "a:\n  lqip: 1\n  hash: h\n  version: 1\n  background:\n"),
 			(Format::Tsv, "a.png\t1\th\t1\textra\n"),
+			(Format::Tsv, "a.png\t1\th\t1\t\n"),
+			(Format::Tsv, "a.png\t1\th\t1\t#fff\textra\n"),
 			(Format::Tsv, "a.png\tx\th\t1\n"),
 			(Format::Tsv, "\t1\th\t1\n"),
 			(Format::Tsv, "a.png\t1\th\t1\na.png\t2\th\t1\n"),
