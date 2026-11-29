@@ -183,6 +183,7 @@ Known differences:
   The original also re-encodes Jpegs at quality 80 before choosing the dominant colour;
   this encoder does not.
 - Exif orientation is applied (the original ignores it).
+- Embedded colour profiles are converted to sRGB (not checked against the original).
 - Images smaller than 3px wide or 2px tall use nearest-pixel upscaling,
   not libvips's bicubic.
 

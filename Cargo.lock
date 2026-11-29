@@ -266,6 +266,7 @@ version = "0.1.1"
 dependencies = [
  "clap",
  "image",
+ "moxcms",
  "serde_json",
  "sha2",
  "tempfile",

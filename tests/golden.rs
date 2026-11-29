@@ -170,6 +170,59 @@ fn a_background_changes_nothing_for_an_opaque_image() {
 	}
 }
 
+/// The image as a PNG or Jpeg with this colour profile embedded.
+fn tagged(img: &RgbImage, format: ImageFormat, icc: &[u8]) -> Vec<u8> {
+	use image::ImageEncoder;
+	let mut out = Vec::new();
+	let (w, h) = img.dimensions();
+	let rgb = image::ExtendedColorType::Rgb8;
+	if format == ImageFormat::Png {
+		let mut enc = image::codecs::png::PngEncoder::new(&mut out);
+		enc.set_icc_profile(icc.to_vec()).unwrap();
+		enc.write_image(img.as_raw(), w, h, rgb).unwrap();
+	} else {
+		let mut enc = image::codecs::jpeg::JpegEncoder::new_with_quality(&mut out, 95);
+		enc.set_icc_profile(icc.to_vec()).unwrap();
+		enc.write_image(img.as_raw(), w, h, rgb).unwrap();
+	}
+	out
+}
+
+#[test]
+fn colour_profiles_are_converted_to_srgb() {
+	use moxcms::{ColorProfile, Layout, TransformOptions};
+	let img = rgb_image(3, 64, 48, 2);
+	let p3 = ColorProfile::new_display_p3();
+	let icc = p3.encode().unwrap();
+	let to_srgb = p3
+		.create_transform_8bit(
+			Layout::Rgb,
+			&ColorProfile::new_srgb(),
+			Layout::Rgb,
+			TransformOptions::default(),
+		)
+		.unwrap();
+	for format in [ImageFormat::Png, ImageFormat::Jpeg] {
+		let bytes = tagged(&img, format, &icc);
+		let decoded = image::load_from_memory(&bytes).unwrap().to_rgb8();
+		let mut srgb = vec![0; decoded.as_raw().len()];
+		to_srgb.transform(decoded.as_raw(), &mut srgb).unwrap();
+		let px: Vec<[u8; 3]> = srgb.chunks(3).map(|c| [c[0], c[1], c[2]]).collect();
+		let expected = encode_rgb(&px, 64, 48).unwrap().value;
+		let untagged = encode_rgb(&decoded.pixels().map(|p| p.0).collect::<Vec<_>>(), 64, 48);
+		assert_ne!(expected, untagged.unwrap().value, "{format:?}: the test needs a visible shift");
+		assert_eq!(encode_bytes(&bytes, None).unwrap().value, expected, "{format:?}");
+	}
+}
+
+#[test]
+fn an_srgb_profile_changes_nothing() {
+	let img = rgb_image(2, 64, 48, 1);
+	let icc = moxcms::ColorProfile::new_srgb().encode().unwrap();
+	let bytes = tagged(&img, ImageFormat::Png, &icc);
+	assert_eq!(encode_bytes(&bytes, None).unwrap().value, 174748);
+}
+
 #[test]
 fn garbage_is_a_decode_error_not_a_panic() {
 	assert!(matches!(encode_bytes(b"definitely not an image", None), Err(Error::Decode(_))));

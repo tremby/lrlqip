@@ -37,7 +37,7 @@ pub mod layout {
 /// or a dependency upgrade that changes decoded pixels (such as the JPEG decoder).
 /// Ordinary releases leave it alone so cached values stay valid.
 /// If the golden tests need new expectations, that is the prompt to bump it.
-pub const ALGORITHM_VERSION: u32 = 1;
+pub const ALGORITHM_VERSION: u32 = 2;
 
 mod color;
 mod quant;
@@ -202,15 +202,68 @@ pub fn encode_image(img: &DynamicImage, background: Option<[u8; 3]>) -> Result<E
 	Ok(encoded)
 }
 
-/// Decode (Jpeg or PNG, honouring Exif orientation) and encode, as `encode_image` does.
+/// Convert an image with an embedded colour profile to sRGB,
+/// which is what the encoding (and CSS colours, for the background) assume.
+///
+/// The image is returned as it was if the profile can't be read or isn't an RGB one,
+/// or if converting to sRGB would change nothing at 8 bits,
+/// so that images tagged as sRGB keep exactly the integer they had before profiles were read.
+fn to_srgb(img: DynamicImage, icc: &[u8]) -> DynamicImage {
+	use moxcms::{ColorProfile, DataColorSpace, Layout, TransformOptions};
+	let Ok(profile) = ColorProfile::new_from_slice(icc) else { return img };
+	if profile.color_space != DataColorSpace::Rgb || img.color().channel_count() < 3 {
+		return img;
+	}
+	let srgb = ColorProfile::new_srgb();
+	let alpha = img.color().has_alpha();
+	let layout = if alpha { Layout::Rgba } else { Layout::Rgb };
+	let options = TransformOptions::default();
+	let Ok(transform) = profile.create_transform_8bit(layout, &srgb, layout, options) else {
+		return img;
+	};
+
+	// A colour profile of this kind is a curve per channel and then a matrix,
+	// so if every pure-channel ramp comes through unchanged, so does everything else.
+	let channels = layout.channels();
+	let mut ramps = Vec::with_capacity(256 * 3 * channels);
+	for v in 0..=255u8 {
+		for px in [[v, 0, 0], [0, v, 0], [0, 0, v]] {
+			ramps.extend_from_slice(&px);
+			if alpha {
+				ramps.push(255);
+			}
+		}
+	}
+	let mut out = vec![0; ramps.len()];
+	if transform.transform(&ramps, &mut out).is_err() || out == ramps {
+		return img;
+	}
+
+	let (w, h) = (img.width(), img.height());
+	let src: Vec<u8> = if alpha { img.to_rgba8().into_raw() } else { img.to_rgb8().into_raw() };
+	drop(img);
+	let mut dst = vec![0; src.len()];
+	transform.transform(&src, &mut dst).expect("the buffers are whole pixels of equal size");
+	if alpha {
+		DynamicImage::ImageRgba8(image::RgbaImage::from_raw(w, h, dst).expect("sized to fit"))
+	} else {
+		DynamicImage::ImageRgb8(image::RgbImage::from_raw(w, h, dst).expect("sized to fit"))
+	}
+}
+
+/// Decode (honouring Exif orientation and any colour profile) and encode, as `encode_image` does.
 pub fn encode_bytes(bytes: &[u8], background: Option<[u8; 3]>) -> Result<Encoded, Error> {
 	let mut decoder = ImageReader::new(Cursor::new(bytes))
 		.with_guessed_format()
 		.map_err(image::ImageError::IoError)?
 		.into_decoder()?;
 	let orientation = decoder.orientation()?;
+	let icc = decoder.icc_profile()?;
 	let mut img = DynamicImage::from_decoder(decoder)?;
 	img.apply_orientation(orientation);
+	if let Some(icc) = icc {
+		img = to_srgb(img, &icc);
+	}
 	encode_image(&img, background)
 }
 
@@ -251,6 +304,60 @@ mod tests {
 		assert_eq!(over(0, 128, 255), 127);
 		assert_eq!(over(100, 1, 0), 0); // 0.39
 		assert_eq!(over(100, 2, 0), 1); // 0.78
+	}
+
+	fn srgb_decode(v: u8) -> f64 {
+		let v = v as f64 / 255.0;
+		if v <= 0.04045 { v / 12.92 } else { ((v + 0.055) / 1.055).powf(2.4) }
+	}
+
+	fn srgb_encode(v: f64) -> f64 {
+		let v = v.clamp(0.0, 1.0);
+		255.0 * if v <= 0.0031308 { v * 12.92 } else { 1.055 * v.powf(1.0 / 2.4) - 0.055 }
+	}
+
+	#[test]
+	fn display_p3_is_converted_to_srgb() {
+		let icc = moxcms::ColorProfile::new_display_p3().encode().unwrap();
+		let p3 = [200, 120, 80];
+		// Display P3 has sRGB's transfer curve and white point; only the primaries differ.
+		const M: [[f64; 3]; 3] = [
+			[1.2249401762805598, -0.22494017628055996, 0.0],
+			[-0.04205695470968816, 1.0420569547096882, 0.0],
+			[-0.019637554590334432, -0.07863604555063188, 1.0982736001409663],
+		];
+		let lin = p3.map(srgb_decode);
+		let expected =
+			M.map(|row| srgb_encode(row[0] * lin[0] + row[1] * lin[1] + row[2] * lin[2]));
+
+		for alpha in [None, Some(100)] {
+			let img = match alpha {
+				None => DynamicImage::ImageRgb8(image::RgbImage::from_pixel(4, 4, image::Rgb(p3))),
+				Some(a) => DynamicImage::ImageRgba8(image::RgbaImage::from_pixel(
+					4,
+					4,
+					image::Rgba([p3[0], p3[1], p3[2], a]),
+				)),
+			};
+			let out = to_srgb(img, &icc).to_rgba8();
+			let px = out.get_pixel(1, 1).0;
+			for i in 0..3 {
+				assert!((px[i] as f64 - expected[i]).abs() <= 1.0, "{px:?} vs {expected:?}");
+			}
+			assert_eq!(px[3], alpha.unwrap_or(255));
+		}
+	}
+
+	#[test]
+	fn srgb_and_unusable_profiles_change_nothing() {
+		let img = DynamicImage::ImageRgb8(image::RgbImage::from_fn(16, 16, |x, y| {
+			image::Rgb([(x * 16) as u8, (y * 16) as u8, ((x + y) * 8) as u8])
+		}));
+		let srgb = moxcms::ColorProfile::new_srgb().encode().unwrap();
+		let grey = moxcms::ColorProfile::new_gray_with_gamma(2.2).encode().unwrap();
+		for icc in [&srgb[..], &grey[..], b"not a profile"] {
+			assert_eq!(to_srgb(img.clone(), icc), img);
+		}
 	}
 
 	#[test]
