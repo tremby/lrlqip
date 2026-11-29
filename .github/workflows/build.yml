@@ -24,7 +24,7 @@ jobs:
     name: build and check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: cachix/install-nix-action@v31
       # Downloaded crates and compiled dependencies, for every platform and the checks.
       # Keyed on the toolchain (flake.lock) and the dependencies (Cargo.lock).
@@ -74,7 +74,7 @@ jobs:
           - { os: windows-latest, triple: x86_64-pc-windows-gnu }
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           name: dist
