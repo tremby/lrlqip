@@ -132,7 +132,7 @@ function backgroundArguments(background: string | undefined): string[] {
  * The integer for the `--lqip` custom property of one image.
  *
  * A string is the path of an image file; bytes are the contents of one.
- * Jpeg, PNG, WebP and Gif are supported.
+ * Jpeg, PNG, WebP, Gif and Jpeg XL are supported.
  *
  * Resolves to `null` if the image has transparent pixels and no `background` was given,
  * since the scheme can't represent them.
@@ -171,7 +171,7 @@ export interface EncodeManyOptions extends EncodeOptions {
  * The integers for many images, by path.
  *
  * Inputs are image files and directories,
- * which are searched recursively for Jpeg, PNG, WebP and Gif files
+ * which are searched recursively for Jpeg, PNG, WebP, Gif and Jpeg XL files
  * (skipping names that start with a dot).
  * The keys of the result are the paths with duplicate slashes and `.` segments removed
  * and `/` as the separator, less any `strip` leading segments.

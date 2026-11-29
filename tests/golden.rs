@@ -256,6 +256,66 @@ fn gif_uses_the_first_frame_and_its_transparency() {
 	assert!(encode_bytes(&holey, Some([255; 3])).is_ok());
 }
 
+/// A lossless Jpeg XL file of 8-bit RGB or RGBA pixels, optionally with Display P3 primaries.
+fn jxl(raw: &[u8], w: usize, h: usize, alpha: bool, p3: bool) -> Vec<u8> {
+	use zune_core::bit_depth::BitDepth;
+	use zune_core::colorspace::{ColorPrimaries, ColorSpace, SingleColorPrimary};
+	use zune_core::options::EncoderOptions;
+	let space = if alpha { ColorSpace::RGBA } else { ColorSpace::RGB };
+	let options = EncoderOptions::new(w, h, space, BitDepth::Eight);
+	let mut enc = zune_jpegxl::JxlSimpleEncoder::new(raw, options);
+	if p3 {
+		let xy = |x, y| SingleColorPrimary { x, y, z: 1.0 - x - y };
+		enc.set_color_primaries(ColorPrimaries {
+			red: xy(0.680, 0.320),
+			green: xy(0.265, 0.690),
+			blue: xy(0.150, 0.060),
+			white_point: xy(0.3127, 0.3290),
+		});
+	}
+	let mut out = Vec::new();
+	enc.encode(&mut out).unwrap();
+	out
+}
+
+#[test]
+fn jpeg_xl_decodes_to_the_same_pixels() {
+	let img = rgb_image(2, 64, 48, 1);
+	assert_eq!(encode_bytes(&jxl(img.as_raw(), 64, 48, false, false), None).unwrap().value, 174748);
+}
+
+#[test]
+fn jpeg_xl_transparency_is_refused_or_composited() {
+	let mut rgba = RgbaImage::from_pixel(30, 20, Rgba([200, 30, 30, 255]));
+	rgba.put_pixel(5, 5, Rgba([0, 0, 0, 0]));
+	let bytes = jxl(rgba.as_raw(), 30, 20, true, false);
+	assert!(matches!(encode_bytes(&bytes, None), Err(Error::Transparent)));
+	let png = {
+		let mut out = Vec::new();
+		DynamicImage::ImageRgba8(rgba)
+			.write_to(&mut Cursor::new(&mut out), ImageFormat::Png)
+			.unwrap();
+		out
+	};
+	let white = Some([255; 3]);
+	assert_eq!(
+		encode_bytes(&bytes, white).unwrap().value,
+		encode_bytes(&png, white).unwrap().value
+	);
+}
+
+#[test]
+fn jpeg_xl_in_display_p3_is_converted_to_srgb() {
+	let img = rgb_image(3, 64, 48, 2);
+	let p3_jxl = jxl(img.as_raw(), 64, 48, false, true);
+	let icc = moxcms::ColorProfile::new_display_p3().encode().unwrap();
+	let p3_png = tagged(&img, ImageFormat::Png, &icc);
+	let srgb_jxl = jxl(img.as_raw(), 64, 48, false, false);
+	let value = encode_bytes(&p3_jxl, None).unwrap().value;
+	assert_eq!(value, encode_bytes(&p3_png, None).unwrap().value);
+	assert_ne!(value, encode_bytes(&srgb_jxl, None).unwrap().value);
+}
+
 #[test]
 fn garbage_is_a_decode_error_not_a_panic() {
 	assert!(matches!(encode_bytes(b"definitely not an image", None), Err(Error::Decode(_))));

@@ -68,7 +68,7 @@ lrlqip -d lqip.json public/img
 ```
 
 - Directories are searched recursively, in sorted order, following symlinks.
-  Only `.jpg`, `.jpeg`, `.png`, `.webp` and `.gif` files are picked up,
+  Only `.jpg`, `.jpeg`, `.png`, `.webp`, `.gif` and `.jxl` files are picked up,
   and names starting with a dot are skipped
   (a dot-file named on the command line is still processed).
 - Keys are the paths with duplicate slashes and `.` segments removed and `/` as the separator.

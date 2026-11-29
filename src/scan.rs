@@ -10,7 +10,7 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 /// Extensions of the supported image formats.
-pub const EXTENSIONS: [&str; 5] = ["jpg", "jpeg", "png", "webp", "gif"];
+pub const EXTENSIONS: [&str; 6] = ["jpg", "jpeg", "png", "webp", "gif", "jxl"];
 
 /// Whether a path has an extension of a supported image format (case-insensitive).
 pub fn is_supported_image(path: &Path) -> bool {
@@ -101,9 +101,18 @@ mod tests {
 
 	#[test]
 	fn extensions_are_case_insensitive() {
-		for ok in
-			["a.jpg", "a.JPG", "a.jpeg", "a.JpEg", "a.png", "a.PNG", "x/y.z.png", "a.webp", "a.GIF"]
-		{
+		for ok in [
+			"a.jpg",
+			"a.JPG",
+			"a.jpeg",
+			"a.JpEg",
+			"a.png",
+			"a.PNG",
+			"x/y.z.png",
+			"a.webp",
+			"a.GIF",
+			"a.jxl",
+		] {
 			assert!(is_supported_image(Path::new(ok)), "{ok}");
 		}
 		for no in ["a", "a.bmp", "a.avif", "a.png.txt", "png", ".png", "a.jpg~"] {

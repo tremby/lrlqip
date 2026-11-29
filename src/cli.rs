@@ -55,7 +55,7 @@ Progress and problems go to stderr, never stdout. Failures are always shown.
 Exit status: 0 on success, 1 if anything failed (other than transparency)."
 )]
 pub struct Cli {
-	/// Image files or directories (searched recursively for Jpeg, PNG, WebP and Gif files,
+	/// Image files or directories (searched recursively for Jpeg, PNG, WebP, Gif and Jpeg XL files,
 	/// skipping names that start with a dot), or "-" to read one image from stdin
 	#[arg(value_name = "INPUT", required = true)]
 	pub inputs: Vec<PathBuf>,

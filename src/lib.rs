@@ -44,6 +44,7 @@ mod quant;
 mod resample;
 
 use color::{Oklab, srgb_to_oklab};
+use image::metadata::Orientation;
 use image::{DynamicImage, ImageDecoder, ImageReader};
 use std::fmt;
 use std::io::Cursor;
@@ -251,19 +252,35 @@ fn to_srgb(img: DynamicImage, icc: &[u8]) -> DynamicImage {
 	}
 }
 
-/// Decode (honouring Exif orientation and any colour profile) and encode, as `encode_image` does.
-pub fn encode_bytes(bytes: &[u8], background: Option<[u8; 3]>) -> Result<Encoded, Error> {
-	let mut decoder = ImageReader::new(Cursor::new(bytes))
-		.with_guessed_format()
-		.map_err(image::ImageError::IoError)?
-		.into_decoder()?;
-	let orientation = decoder.orientation()?;
+/// Whether the bytes start like a Jpeg XL file, either a bare codestream or a container.
+fn is_jxl(bytes: &[u8]) -> bool {
+	bytes.starts_with(&[0xff, 0x0a]) || bytes.starts_with(b"\0\0\0\x0cJXL \r\n\x87\n")
+}
+
+/// Decode, apply the orientation if `orient` and convert to sRGB.
+fn decode(mut decoder: impl ImageDecoder, orient: bool) -> Result<DynamicImage, Error> {
+	let orientation = if orient { decoder.orientation()? } else { Orientation::NoTransforms };
 	let icc = decoder.icc_profile()?;
 	let mut img = DynamicImage::from_decoder(decoder)?;
 	img.apply_orientation(orientation);
-	if let Some(icc) = icc {
-		img = to_srgb(img, &icc);
-	}
+	Ok(match icc {
+		Some(icc) => to_srgb(img, &icc),
+		None => img,
+	})
+}
+
+/// Decode (honouring orientation and any colour profile) and encode, as `encode_image` does.
+pub fn encode_bytes(bytes: &[u8], background: Option<[u8; 3]>) -> Result<Encoded, Error> {
+	let img = if is_jxl(bytes) {
+		// jxl-oxide renders with the codestream's orientation applied; the default
+		// `orientation()` would apply an Exif box's orientation on top of that.
+		decode(jxl_oxide::integration::JxlDecoder::new(Cursor::new(bytes))?, false)?
+	} else {
+		let reader = ImageReader::new(Cursor::new(bytes))
+			.with_guessed_format()
+			.map_err(image::ImageError::IoError)?;
+		decode(reader.into_decoder()?, true)?
+	};
 	encode_image(&img, background)
 }
 
