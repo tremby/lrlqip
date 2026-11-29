@@ -1,0 +1,5 @@
+# Check text files out with LF line endings on every platform, including Windows,
+# where git otherwise converts them to CRLF.
+# Tests and scripts read some of these files (lqip-decoder.css, scripts/smoke/expected.txt) and expect LF,
+# and the stylesheet the packages ship should be the same everywhere.
+* text=auto eol=lf
