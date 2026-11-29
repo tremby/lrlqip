@@ -5,7 +5,7 @@ name: Build
 # This is called by ci.yml and release.yml. It publishes nothing.
 #
 # Artifacts, for later jobs of the calling workflow:
-#   dist    the archives and SHA256SUMS for the GitHub release
+#   dist    the archives and SHA256SUMS for the Github release
 #   vendor  vendor.tar, the binaries for the npm package (as a tar file to keep the executable bits)
 
 on:
