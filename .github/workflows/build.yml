@@ -27,7 +27,7 @@ jobs:
     name: build and check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: cachix/install-nix-action@v32
       # The nix store, so the shell's tools aren't fetched again on every run.
       # The Rust toolchain especially:
@@ -91,7 +91,7 @@ jobs:
           - { os: windows-latest, triple: x86_64-pc-windows-gnu }
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
         with:
           name: dist
