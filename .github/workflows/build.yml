@@ -26,6 +26,17 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: cachix/install-nix-action@v31
+      # Downloaded crates and compiled dependencies, for every platform and the checks.
+      # Keyed on the toolchain (flake.lock) and the dependencies (Cargo.lock).
+      # Caches saved on main are also used by pull requests and by release runs on tags.
+      - uses: actions/cache@v6
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            target
+          key: cargo-${{ hashFiles('flake.lock') }}-${{ hashFiles('Cargo.lock') }}
+          restore-keys: cargo-${{ hashFiles('flake.lock') }}-
       - name: Check and build everything
         env:
           TAG: ${{ inputs.tag }}
