@@ -175,8 +175,9 @@ fn over(c: u8, alpha: u8, bg: u8) -> u8 {
 
 /// Encode a decoded image.
 ///
-/// If any pixel is not fully opaque, the image is composited onto `background` (an sRGB
-/// colour) if one is given, and otherwise refused with `Error::Transparent`.
+/// If any pixel is not fully opaque,
+/// the image is composited onto `background` (an sRGB colour) if one is given,
+/// and otherwise refused with `Error::Transparent`.
 pub fn encode_image(img: &DynamicImage, background: Option<[u8; 3]>) -> Result<Encoded, Error> {
 	let (w, h) = (img.width() as usize, img.height() as usize);
 	// Images that are already 8-bit RGB or RGBA are borrowed rather than copied.
