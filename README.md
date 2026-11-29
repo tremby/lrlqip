@@ -205,7 +205,7 @@ From Nix:
 
 ```sh
 # bump the version in Cargo.toml and npm/package.json (prepack refuses if they differ)
-nix develop .#release
+nix develop
 rm -rf dist
 scripts/build-release.sh # archives and checksums are put in dist, loose binaries in npm/vendor
 cd npm
