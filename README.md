@@ -114,6 +114,10 @@ without it, the summary says how many entries it would remove.
 (Named files never cause anything else to be cleaned,
 and if `--strip` consumes a directory's whole path every entry in the file is in its scope.)
 
+If you're using `--background` to composite to a given background colour,
+and you have both light and dark modes (or several themes),
+you may want to maintain multiple datafiles, one for each background colour.
+
 A web application reads the file and writes `style="--lqip:<integer>"`.
 
 ### Failures
