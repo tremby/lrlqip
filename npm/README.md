@@ -115,7 +115,7 @@ Loading the module emits nothing until you include a mixin.
 ```scss
 @use "lrlqip/decoder/sass" as lqip;
 
-@include lqip.rule;                    // the default's selector
+@include lqip.rule;                    // the default selector
 @include lqip.rule(".thumbnail");      // your selector
 .card img { @include lqip.decoder; }   // inside a rule of your own
 ```
