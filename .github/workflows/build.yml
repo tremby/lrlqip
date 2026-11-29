@@ -41,7 +41,10 @@ jobs:
           restore-prefixes-first-match: nix-${{ runner.os }}-
       # Downloaded crates and compiled dependencies,
       # for every platform and the checks.
-      # Keyed on the toolchain (flake.lock) and the dependencies (Cargo.lock).
+      # Keyed on the toolchain (flake.lock), the dependencies (Cargo.lock)
+      # and the build profiles (Cargo.toml), which also decide what is compiled.
+      # A cache is only saved when its key wasn't found,
+      # so the key must change whenever the compiled contents would.
       # Caches saved on main are also used by pull requests and by release runs on tags.
       - uses: actions/cache@v6
         with:
@@ -49,7 +52,7 @@ jobs:
             ~/.cargo/registry
             ~/.cargo/git
             target
-          key: cargo-${{ hashFiles('flake.lock') }}-${{ hashFiles('Cargo.lock') }}
+          key: cargo-${{ hashFiles('flake.lock') }}-${{ hashFiles('Cargo.toml', 'Cargo.lock') }}
           restore-keys: cargo-${{ hashFiles('flake.lock') }}-
       - name: Check and build everything
         env:
