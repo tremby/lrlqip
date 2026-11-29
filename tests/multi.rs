@@ -199,10 +199,11 @@ fn strip_removes_leading_segments_from_keys() {
 
 	// absolute paths: the root isn't a segment
 	let abs = s.path().join("public/img");
-	let n = abs.components().count() - 1; // without the root
-	let o = s.run(&["--strip", &(n).to_string(), "-f", "tsv", abs.to_str().unwrap()]);
+	// Strip every segment of the directory (counting neither the root nor a Windows drive).
+	let n = abs.components().filter(|c| matches!(c, std::path::Component::Normal(_))).count();
+	let o = s.run(&["--strip", &n.to_string(), "-f", "tsv", abs.to_str().unwrap()]);
 	assert_eq!(code(&o), 0, "{}", err(&o));
-	assert!(out(&o).starts_with("a.png\t") || out(&o).starts_with("img/a.png\t"), "{}", out(&o));
+	assert!(out(&o).starts_with("a.png\t"), "{}", out(&o));
 }
 
 #[test]
@@ -492,6 +493,8 @@ fn a_malformed_datafile_aborts_and_is_left_untouched() {
 	}
 }
 
+// Windows doesn't allow a tab in a file name.
+#[cfg(unix)]
 #[test]
 fn tabs_and_newlines_in_keys_are_refused_for_tsv_only() {
 	let s = Site::new();
