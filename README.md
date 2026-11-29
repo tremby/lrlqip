@@ -208,6 +208,8 @@ From the nix shell (`nix develop`):
 2. Check diffs, and commit the version bump
 3. Run `scripts/release-check.sh` (optional, but it is what CI will run)
 4. Tag it, then push the branch, commit, and tag
+5. Once the release workflow has finished, approve the staged NPM package
+   (`npm stage list`, `npm stage approve`)
 
 ## Licence
 
