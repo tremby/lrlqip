@@ -5,7 +5,7 @@
 //
 //   lqip-decoder.css    the stylesheet, verbatim
 //   mixins.scss         Sass mixins wrapping the same declarations
-//   src/decoder.ts      { selector, declarations } for JS consumers, as TypeScript
+//   src/decoder.ts      { selector, declarations } for JS consumers, as Typescript
 //                       (compiled by build.mjs; used by the Tailwind plugin)
 //
 // Nothing here is edited by hand; change ../lqip-decoder.css and re-run.

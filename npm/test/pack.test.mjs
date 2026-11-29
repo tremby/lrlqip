@@ -134,7 +134,7 @@ describe("packed and installed", { skip: !haveBinary && `no vendor/${hostKey} bi
 		assert.throws(() => requireFromProject.resolve("lrlqip"));
 	});
 
-	/** Run a module of `source` in the project and return what it printed as JSON. */
+	/** Run a module of `source` in the project and return what it printed as Json. */
 	const runModule = (name, source) => {
 		const file = join(project, name);
 		writeFileSync(file, source);

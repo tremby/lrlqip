@@ -75,7 +75,10 @@ interface Finished {
 	stderr: string;
 }
 
-/** Run the binary with arguments, and optionally bytes on stdin. Only rejects if it can't be run at all. */
+/**
+ * Run the binary with arguments, and optionally bytes on stdin.
+ * Only rejects if it can't be run at all.
+ */
 function run(args: string[], input?: Uint8Array): Promise<Finished> {
 	return new Promise((resolve, reject) => {
 		let child;
@@ -119,18 +122,22 @@ function failure(result: Finished): Error {
  * A string is the path of an image file; bytes are the contents of one.
  * Jpeg and PNG are supported.
  *
- * Resolves to `null` if the image has transparent pixels, since the scheme can't represent them.
+ * Resolves to `null` if the image has transparent pixels,
+ * since the scheme can't represent them.
  * Rejects if the image can't be read or decoded.
  *
- * This starts a process per call. For many images use {@link encodeMany}.
+ * This starts a process per call.
+ * For many images use {@link encodeMany}.
  */
 export async function encode(input: string | Uint8Array): Promise<number | null> {
-	const result =
-		typeof input === "string" ? await run(["--", pathArgument(input)]) : await run(["-"], input);
+	const result = typeof input === "string"
+		? await run(["--", pathArgument(input)])
+		: await run(["-"], input);
 	if (result.status === 2) return null;
 	if (result.status !== 0) throw failure(result);
 	const value = Number(result.stdout.trim());
-	if (!Number.isInteger(value)) throw new Error(`unexpected output from lrlqip: ${result.stdout.trim()}`);
+	if (!Number.isInteger(value))
+		throw new Error(`unexpected output from lrlqip: ${result.stdout.trim()}`);
 	return value;
 }
 
@@ -163,11 +170,13 @@ export async function encodeMany(
 	if (inputs.length === 0) return {};
 	const args = ["-q", "-f", "json"];
 	if (strip !== undefined) {
-		if (!Number.isInteger(strip) || strip < 0) throw new RangeError("strip must be a non-negative integer");
+		if (!Number.isInteger(strip) || strip < 0)
+			throw new RangeError("strip must be a non-negative integer");
 		args.push("--strip", String(strip));
 	}
 	if (jobs !== undefined) {
-		if (!Number.isInteger(jobs) || jobs < 1) throw new RangeError("jobs must be a positive integer");
+		if (!Number.isInteger(jobs) || jobs < 1)
+			throw new RangeError("jobs must be a positive integer");
 		args.push("--jobs", String(jobs));
 	}
 	args.push("--", ...inputs.map(pathArgument));
@@ -175,8 +184,7 @@ export async function encodeMany(
 	const result = await run(args);
 	if (result.status !== 0) throw failure(result);
 	const parsed: unknown = JSON.parse(result.stdout);
-	if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) {
+	if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed))
 		throw new Error("unexpected output from lrlqip");
-	}
 	return parsed as Record<string, number>;
 }

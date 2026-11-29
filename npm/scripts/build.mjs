@@ -1,11 +1,10 @@
 #!/usr/bin/env node
-// Builds everything in the package that isn't hand-written JavaScript:
+// Builds everything in the package that isn't hand-written Javascript:
 //
 // 1. the CSS-derived files, including src/decoder.ts (see build-css.mjs)
 // 2. dist/cjs: the encoder and decoder as CommonJS
-// 3. dist/esm: the decoder as an ES module, and a generated ES module wrapper around the
-//    CommonJS encoder (it finds its binary relative to __dirname, which ES modules don't have,
-//    and nobody bundles it, so there's nothing to gain from a second build of it)
+// 3. dist/esm: the decoder as an ES module,
+//    and a generated ES module wrapper around the CommonJS encoder
 //
 // The wrapper's named exports are read from the compiled encoder,
 // so it can't fall out of step with it.
