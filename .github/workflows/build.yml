@@ -24,7 +24,7 @@ jobs:
     name: build and check
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
       - uses: cachix/install-nix-action@v31
       - name: Check and build everything
         env:
@@ -35,13 +35,13 @@ jobs:
           nix develop -c scripts/release-check.sh "${args[@]}"
       - name: Pack the binaries for the npm package
         run: tar -C npm -cf vendor.tar vendor
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: dist
           path: dist/*
           if-no-files-found: error
           retention-days: 7
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: vendor
           path: vendor.tar
@@ -63,8 +63,8 @@ jobs:
           - { os: windows-latest, triple: x86_64-pc-windows-gnu }
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v8
         with:
           name: dist
           path: dist

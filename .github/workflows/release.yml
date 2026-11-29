@@ -27,7 +27,7 @@ jobs:
   check-tag:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           fetch-depth: 0
       - name: The tag must be on main
@@ -51,12 +51,12 @@ jobs:
       contents: write # to create the Github release
       id-token: write # for npm trusted publishing
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v8
         with:
           name: dist
           path: dist
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           name: vendor
       - name: Put the binaries where the npm package expects them
@@ -76,7 +76,7 @@ jobs:
             gh release create "$GITHUB_REF_NAME" dist/* "${flags[@]}"
           fi
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         with:
           node-version: 24 # trusted publishing needs npm 11.5.1 or later
           registry-url: https://registry.npmjs.org
