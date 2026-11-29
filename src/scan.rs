@@ -2,18 +2,21 @@
 //!
 //! The scan is recursive and sorted, follows symlinks,
 //! and skips names that start with a dot.
-//! Only Jpeg and PNG files are picked up, by extension.
+//! Only files with the extensions in `EXTENSIONS` are picked up.
 
 use std::collections::BTreeSet;
 use std::ffi::OsStr;
 use std::io;
 use std::path::{Path, PathBuf};
 
+/// Extensions of the supported image formats.
+pub const EXTENSIONS: [&str; 5] = ["jpg", "jpeg", "png", "webp", "gif"];
+
 /// Whether a path has an extension of a supported image format (case-insensitive).
 pub fn is_supported_image(path: &Path) -> bool {
 	path.extension()
 		.and_then(OsStr::to_str)
-		.is_some_and(|e| ["jpg", "jpeg", "png"].iter().any(|s| e.eq_ignore_ascii_case(s)))
+		.is_some_and(|e| EXTENSIONS.iter().any(|s| e.eq_ignore_ascii_case(s)))
 }
 
 fn is_hidden(name: &OsStr) -> bool {
@@ -98,10 +101,12 @@ mod tests {
 
 	#[test]
 	fn extensions_are_case_insensitive() {
-		for ok in ["a.jpg", "a.JPG", "a.jpeg", "a.JpEg", "a.png", "a.PNG", "x/y.z.png"] {
+		for ok in
+			["a.jpg", "a.JPG", "a.jpeg", "a.JpEg", "a.png", "a.PNG", "x/y.z.png", "a.webp", "a.GIF"]
+		{
 			assert!(is_supported_image(Path::new(ok)), "{ok}");
 		}
-		for no in ["a", "a.gif", "a.webp", "a.png.txt", "png", ".png", "a.jpg~"] {
+		for no in ["a", "a.bmp", "a.avif", "a.png.txt", "png", ".png", "a.jpg~"] {
 			assert!(!is_supported_image(Path::new(no)), "{no}");
 		}
 	}
@@ -110,7 +115,7 @@ mod tests {
 	fn finds_images_recursively_in_sorted_order() {
 		let d = tempfile::tempdir().unwrap();
 		for f in
-			["b.png", "a.jpg", "sub/z.jpeg", "sub/deep/c.PNG", "notes.txt", "sub/a.gif", "A.png"]
+			["b.png", "a.jpg", "sub/z.jpeg", "sub/deep/c.PNG", "notes.txt", "sub/a.bmp", "A.png"]
 		{
 			touch(d.path(), f);
 		}

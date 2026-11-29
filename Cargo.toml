@@ -8,7 +8,7 @@ edition = "2024"
 
 [dependencies]
 clap = { version = "4", default-features = false, features = ["std", "derive", "help", "usage", "error-context"] }
-image = { version = "0.25", default-features = false, features = ["jpeg", "png"] }
+image = { version = "0.25", default-features = false, features = ["jpeg", "png", "webp", "gif"] }
 moxcms = "0.8"
 serde_json = "1"
 sha2 = "0.11"

@@ -68,7 +68,7 @@ lrlqip -d lqip.json public/img
 ```
 
 - Directories are searched recursively, in sorted order, following symlinks.
-  Only `.jpg`, `.jpeg` and `.png` files are picked up,
+  Only `.jpg`, `.jpeg`, `.png`, `.webp` and `.gif` files are picked up,
   and names starting with a dot are skipped
   (a dot-file named on the command line is still processed).
 - Keys are the paths with duplicate slashes and `.` segments removed and `/` as the separator.
@@ -182,6 +182,7 @@ Known differences:
   so about 1 Jpeg in 40 can land in a neighbouring bucket.
   The original also re-encodes Jpegs at quality 80 before choosing the dominant colour;
   this encoder does not.
+- WebP decoding likewise uses a different decoder from libwebp.
 - Exif orientation is applied (the original ignores it).
 - Embedded colour profiles are converted to sRGB (not checked against the original).
 - Images smaller than 3px wide or 2px tall use nearest-pixel upscaling,

@@ -224,6 +224,39 @@ fn an_srgb_profile_changes_nothing() {
 }
 
 #[test]
+fn lossless_webp_decodes_to_the_same_pixels() {
+	let img = rgb_image(2, 64, 48, 1);
+	let mut webp = Vec::new();
+	DynamicImage::ImageRgb8(img).write_to(&mut Cursor::new(&mut webp), ImageFormat::WebP).unwrap();
+	assert_eq!(encode_bytes(&webp, None).unwrap().value, 174748);
+}
+
+#[test]
+fn gif_uses_the_first_frame_and_its_transparency() {
+	use image::codecs::gif::GifEncoder;
+	use image::{Delay, Frame};
+	let gif = |frames: Vec<RgbaImage>| {
+		let mut out = Vec::new();
+		let frames = frames
+			.into_iter()
+			.map(|f| Frame::from_parts(f, 0, 0, Delay::from_numer_denom_ms(100, 1)));
+		GifEncoder::new(&mut out).encode_frames(frames).unwrap();
+		out
+	};
+	let dark = RgbaImage::from_fn(30, 20, |x, _| Rgba([x as u8 * 2, 10, 10, 255]));
+	let light = RgbaImage::from_pixel(30, 20, Rgba([240, 240, 240, 255]));
+	let first = encode_bytes(&gif(vec![dark.clone()]), None).unwrap().value;
+	assert_eq!(encode_bytes(&gif(vec![dark.clone(), light.clone()]), None).unwrap().value, first);
+	assert_ne!(encode_bytes(&gif(vec![light, dark]), None).unwrap().value, first);
+
+	let mut holey = RgbaImage::from_pixel(30, 20, Rgba([200, 30, 30, 255]));
+	holey.put_pixel(5, 5, Rgba([0, 0, 0, 0]));
+	let holey = gif(vec![holey]);
+	assert!(matches!(encode_bytes(&holey, None), Err(Error::Transparent)));
+	assert!(encode_bytes(&holey, Some([255; 3])).is_ok());
+}
+
+#[test]
 fn garbage_is_a_decode_error_not_a_panic() {
 	assert!(matches!(encode_bytes(b"definitely not an image", None), Err(Error::Decode(_))));
 }
