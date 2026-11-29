@@ -1,0 +1,85 @@
+name: Build
+
+# Builds the binaries for every platform, checks everything (scripts/release-check.sh, in the
+# same nix shell as local development), then runs each binary on its own platform.
+# This is called by ci.yml and release.yml. It publishes nothing.
+#
+# Artifacts, for later jobs of the calling workflow:
+#   dist    the archives and SHA256SUMS for the GitHub release
+#   vendor  vendor.tar, the binaries for the npm package (as a tar file to keep the executable bits)
+
+on:
+  workflow_call:
+    inputs:
+      tag:
+        description: The tag being released, if any. It must be v<version>.
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: build and check
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: cachix/install-nix-action@v31
+      - name: Check and build everything
+        env:
+          TAG: ${{ inputs.tag }}
+        run: |
+          args=()
+          if [[ -n $TAG ]]; then args+=(--tag "$TAG"); fi
+          nix develop -c scripts/release-check.sh "${args[@]}"
+      - name: Pack the binaries for the npm package
+        run: tar -C npm -cf vendor.tar vendor
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        with:
+          name: vendor
+          path: vendor.tar
+          if-no-files-found: error
+          retention-days: 7
+
+  # The macOS and Windows binaries are built on Linux, so this is the first time they run.
+  smoke:
+    name: smoke test (${{ matrix.triple }})
+    needs: build
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: ubuntu-latest, triple: x86_64-unknown-linux-musl }
+          - { os: ubuntu-24.04-arm, triple: aarch64-unknown-linux-musl }
+          - { os: macos-15-intel, triple: x86_64-apple-darwin }
+          - { os: macos-latest, triple: aarch64-apple-darwin }
+          - { os: windows-latest, triple: x86_64-pc-windows-gnu }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - name: Unpack
+        if: runner.os != 'Windows'
+        shell: bash
+        run: |
+          mkdir unpacked
+          tar -xzf dist/lrlqip-${{ matrix.triple }}-v*.tar.gz -C unpacked
+      - name: Unpack
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: Expand-Archive -Path "dist/lrlqip-${{ matrix.triple }}-v*.zip" -DestinationPath unpacked
+      - name: Run the binary on the smoke test images
+        shell: bash
+        run: |
+          bin=$(find unpacked -type f \( -name lrlqip -o -name lrlqip.exe \))
+          bash scripts/smoke-test.sh "$bin"

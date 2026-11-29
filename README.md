@@ -199,23 +199,56 @@ The golden tests moving is the prompt.
 (Sass output and Tailwind 4 output, token for token),
 and packs the package, installs it into a scratch project and uses it.
 
-## Preparing releases
+## Releasing
 
-From Nix:
+GitHub Actions does the release when a version tag is pushed.
+From the nix shell (`nix develop`):
 
 ```sh
-# bump the version in Cargo.toml and npm/package.json (prepack refuses if they differ)
-nix develop
-rm -rf dist
-scripts/build-release.sh # archives and checksums are put in dist, loose binaries in npm/vendor
-cd npm
-npm ci
-npm test
-npm pack # optional, to inspect what will be published
-npm publish
-cd ..
-gh release create <version> dist/*
+scripts/set-version.sh minor   # or major, patch, or an exact version such as 0.3.0-rc.1
+git diff                       # Cargo.toml, Cargo.lock, npm/package.json, npm/package-lock.json
+git commit -am "Version 0.3.0"
+scripts/release-check.sh       # optional, but it is what CI will run
+git push
+git tag -a v0.3.0 -m "Version 0.3.0"
+git push origin v0.3.0
 ```
+
+`scripts/set-version.sh` sets the version of the crate and the npm package together.
+
+`scripts/release-check.sh` is the whole check, the same locally and in CI.
+It needs no tag and publishes nothing:
+it checks that the versions agree,
+runs `cargo fmt --check`, clippy and the Rust tests,
+builds every platform (`scripts/build-release.sh`),
+runs the npm package's tests with those binaries,
+and checks the archives and checksums.
+Afterwards `dist/` holds what the GitHub release gets
+and `npm/vendor/` the binaries for the npm package.
+
+The workflows, in `.github/workflows/`:
+
+- `ci.yml`, on every push to main and pull request:
+  the Rust tests on Linux (x64 and arm64), macOS and Windows,
+  then everything in `build.yml`.
+- `build.yml`: runs `scripts/release-check.sh` in the nix shell,
+  then runs each built binary on its own platform
+  (`scripts/smoke-test.sh`, with the images in `scripts/smoke/`),
+  since the macOS and Windows binaries are cross-built on Linux.
+- `release.yml`, on a tag `v*` on main:
+  requires the tag to be `v` plus the version,
+  does all of `build.yml`, creates the GitHub release with the archives and checksums,
+  and publishes to npm (a version with a `-`, such as `0.3.0-rc.1`,
+  becomes a GitHub prerelease and the npm `next` tag).
+  Both steps are safe to re-run, and a version already on npm is skipped.
+  Running it by hand from the Actions tab rehearses everything without publishing.
+
+npm publishing uses trusted publishing, configured on npmjs.com
+for this repository and the workflow file name `release.yml`,
+so renaming that file breaks publishing.
+
+If the encoder's output legitimately changes,
+the values in `scripts/smoke/expected.txt` need regenerating along with the golden tests.
 
 ## Licence
 
