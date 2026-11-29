@@ -45,23 +45,24 @@
 				"default": "./dist/cjs/decoder.js"
 			}
 		},
-		"./tailwind": "./tailwind.cjs",
-		"./lqip-decoder.css": "./lqip-decoder.css",
-		"./mixins": {
-			"sass": "./mixins.scss",
-			"style": "./mixins.scss",
-			"default": "./mixins.scss"
+		"./decoder/decoder.css": "./decoder/decoder.css",
+		"./decoder/sass": {
+			"sass": "./decoder/sass.scss",
+			"style": "./decoder/sass.scss",
+			"default": "./decoder/sass.scss"
 		},
-		"./mixins.scss": "./mixins.scss",
+		"./decoder/sass.scss": "./decoder/sass.scss",
+		"./decoder/tailwind": {
+			"types": "./dist/cjs/tailwind.d.ts",
+			"default": "./dist/cjs/tailwind.js"
+		},
 		"./package.json": "./package.json"
 	},
 	"files": [
 		"bin/",
 		"vendor/",
 		"dist/",
-		"tailwind.cjs",
-		"lqip-decoder.css",
-		"mixins.scss",
+		"decoder/",
 		"LICENCE",
 		"THIRD-PARTY-NOTICES.md"
 	],
@@ -91,5 +92,7 @@
 	"allowScripts": {
 		"@parcel/watcher": false
 	},
-	"sideEffects": false
+	"sideEffects": [
+		"*.css"
+	]
 }

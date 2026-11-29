@@ -98,7 +98,8 @@ describe("packed and installed", { skip: !haveBinary && `no vendor/${hostKey} bi
 	test("the tarball contains what it should and nothing else", () => {
 		for (const wanted of [
 			"package.json",
-			"tailwind.cjs",
+			"dist/cjs/tailwind.js",
+			"dist/cjs/tailwind.d.ts",
 			"dist/cjs/encoder.js",
 			"dist/cjs/encoder.d.ts",
 			"dist/cjs/decoder.js",
@@ -107,8 +108,8 @@ describe("packed and installed", { skip: !haveBinary && `no vendor/${hostKey} bi
 			"dist/esm/encoder.d.ts",
 			"dist/esm/decoder.js",
 			"dist/esm/decoder.d.ts",
-			"lqip-decoder.css",
-			"mixins.scss",
+			"decoder/decoder.css",
+			"decoder/sass.scss",
 			"LICENCE",
 			"THIRD-PARTY-NOTICES.md",
 			"bin/lrlqip.js",
@@ -120,14 +121,37 @@ describe("packed and installed", { skip: !haveBinary && `no vendor/${hostKey} bi
 	});
 
 	test("the shipped stylesheet is the repository's, verbatim", () => {
-		assert.equal(readFileSync(join(pkg, "lqip-decoder.css"), "utf8"), readFileSync(join(root, "..", "lqip-decoder.css"), "utf8"));
+		assert.equal(readFileSync(join(pkg, "decoder", "decoder.css"), "utf8"), readFileSync(join(root, "..", "lqip-decoder.css"), "utf8"));
 	});
 
 	test("every documented import path resolves", () => {
-		for (const path of ["lrlqip/encoder", "lrlqip/decoder", "lrlqip/tailwind", "lrlqip/lqip-decoder.css", "lrlqip/mixins.scss", "lrlqip/package.json"]) {
+		for (const path of [
+			"lrlqip/encoder",
+			"lrlqip/decoder",
+			"lrlqip/decoder/decoder.css",
+			"lrlqip/decoder/sass",
+			"lrlqip/decoder/sass.scss",
+			"lrlqip/decoder/tailwind",
+			"lrlqip/package.json",
+		]) {
 			assert.ok(requireFromProject.resolve(path), path);
 		}
-		assert.throws(() => requireFromProject.resolve("lrlqip/scripts/build-css.mjs"), "internals are not exported");
+		for (const path of ["lrlqip/scripts/build-css.mjs", "lrlqip/lqip-decoder.css", "lrlqip/mixins", "lrlqip/tailwind"]) {
+			assert.throws(() => requireFromProject.resolve(path), path);
+		}
+	});
+
+	test("every file the exports map points at is in the package", () => {
+		const targets = [];
+		const walk = (value) => (typeof value === "string" ? targets.push(value) : Object.values(value).forEach(walk));
+		const manifest = JSON.parse(readFileSync(join(pkg, "package.json"), "utf8"));
+		walk(manifest.exports);
+		for (const target of targets) assert.ok(existsSync(join(pkg, target)), `${target} is exported but missing`);
+	});
+
+	test("the stylesheet counts as a side effect, so bundlers keep a bare import of it", () => {
+		const { sideEffects } = JSON.parse(readFileSync(join(pkg, "package.json"), "utf8"));
+		assert.ok(Array.isArray(sideEffects) && sideEffects.includes("*.css"), JSON.stringify(sideEffects));
 	});
 
 	test("there is no root export, so importing the package never loads both halves", () => {
@@ -427,25 +451,27 @@ describe("packed and installed", { skip: !haveBinary && `no vendor/${hostKey} bi
 		};
 
 		test("via the pkg: importer", () => {
-			const { css } = sass.compileString('@use "pkg:lrlqip/mixins" as lqip; @include lqip.rule(".lqip");', {
+			const { css } = sass.compileString('@use "pkg:lrlqip/decoder/sass" as lqip; @include lqip.rule(".lqip");', {
 				importers: [new sass.NodePackageImporter(project)],
 			});
 			check(css, ".lqip {");
 		});
 
-		test("via a load path on node_modules", () => {
-			const { css } = sass.compileString('@use "lrlqip/mixins" as lqip; @include lqip.rule;', {
-				loadPaths: [join(project, "node_modules")],
+		for (const specifier of ["lrlqip/decoder/sass", "lrlqip/decoder/sass.scss"]) {
+			test(`via a load path on node_modules, as ${specifier}`, () => {
+				const { css } = sass.compileString(`@use "${specifier}" as lqip; @include lqip.rule;`, {
+					loadPaths: [join(project, "node_modules")],
+				});
+				check(css, "force-lqip");
 			});
-			check(css, "force-lqip");
-		});
+		}
 	});
 
 	test("tailwind 4 loads the plugin from the installed package", async () => {
 		mkdirSync(join(project, "node_modules"), { recursive: true });
 		const tailwindLink = join(project, "node_modules", "tailwindcss");
 		if (!existsSync(tailwindLink)) symlinkSync(join(root, "node_modules", "tailwindcss"), tailwindLink, "dir");
-		const compiler = await compile('@plugin "lrlqip/tailwind" { selector: ".lqip"; }', {
+		const compiler = await compile('@plugin "lrlqip/decoder/tailwind" { selector: ".lqip"; }', {
 			base: project,
 			loadModule: async (id, base) => {
 				const path = requireFromProject.resolve(id);

@@ -101,10 +101,10 @@ It needs modern CSS (`mod()`/`round()`, relative colour syntax, `oklab()`, `back
 
 If you're using some kind of bundler, you can import it straight from the module.
 
-- From JS: `import "lrlqip/lqip-decoder.css";`
-- Or from CSS: `@import "lrlqip/lqip-decoder.css";`
+- From JS: `import "lrlqip/decoder/decoder.css";`
+- Or from CSS: `@import "lrlqip/decoder/decoder.css";`
 
-Otherwise, copy or symlink the `lqip-decoder.css` file,
+Otherwise, copy or symlink the `decoder/decoder.css` file from the package,
 then either import it into your stylesheet or link it from your HTML.
 
 ### Sass
@@ -113,7 +113,7 @@ Needs Dart Sass 1.69 or later (older versions reject relative colour syntax).
 Loading the module emits nothing until you include a mixin.
 
 ```scss
-@use "lrlqip/mixins" as lqip;
+@use "lrlqip/decoder/sass" as lqip;
 
 @include lqip.rule;                    // the default's selector
 @include lqip.rule(".thumbnail");      // your selector
@@ -123,19 +123,19 @@ Loading the module emits nothing until you include a mixin.
 To change the default selector for the module:
 
 ```scss
-@use "lrlqip/mixins" as lqip with ($selector: ".lqip");
+@use "lrlqip/decoder/sass" as lqip with ($selector: ".lqip");
 @include lqip.rule;
 ```
 
-Or you can use Sass's own `pkg:` importer (`@use "pkg:lrlqip/mixins"`, Sass 1.71+).
+Or you can use Sass's own `pkg:` importer (`@use "pkg:lrlqip/decoder/sass"`, Sass 1.71+).
 
 ### Tailwind CSS
 
 The plugin needs Tailwind 4 and adds the decoder to the `base` layer.
 
 ```css
-@plugin "lrlqip/tailwind";                         /* the default selector */
-@plugin "lrlqip/tailwind" { selector: ".lqip"; }   /* your selector */
+@plugin "lrlqip/decoder/tailwind";                         /* the default selector */
+@plugin "lrlqip/decoder/tailwind" { selector: ".lqip"; }   /* your selector */
 ```
 
 ### Javascript
@@ -146,3 +146,19 @@ For CSS-in-JS and other tooling:
 import { selector, declarations } from "lrlqip/decoder";
 // declarations: { "--lqip-ca": "mod(round(down, …), 4)", …, "background-image": "…" }
 ```
+
+This module imports nothing, so it is safe to use in code that ends up in a browser bundle.
+
+## Import paths
+
+| Import | What it is |
+|---|---|
+| `lrlqip/encoder` | `encode`, `encodeMany` and `binaryPath` for build scripts (Node only) |
+| `lrlqip/decoder` | `selector` and `declarations` as data |
+| `lrlqip/decoder/decoder.css` | the plain stylesheet |
+| `lrlqip/decoder/sass` | Sass mixins (`lrlqip/decoder/sass.scss` also works) |
+| `lrlqip/decoder/tailwind` | the Tailwind 4 plugin |
+
+There is no root export (`import "lrlqip"` fails),
+so using one half never loads the other.
+The JS modules work as ES modules and as CommonJS, and come with TypeScript types.

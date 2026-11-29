@@ -35,28 +35,28 @@ async function compileWith(css) {
 		base: root,
 		// Resolve the plugin to this checkout instead of an installed package.
 		loadModule: async (id, base) => {
-			if (id !== "lrlqip/tailwind") throw new Error(`unexpected module ${id}`);
-			return { path: join(root, "tailwind.cjs"), base, module: require("../tailwind.cjs") };
+			if (id !== "lrlqip/decoder/tailwind") throw new Error(`unexpected module ${id}`);
+			return { path: join(root, "dist", "cjs", "tailwind.js"), base, module: require("../dist/cjs/tailwind.js") };
 		},
 	});
 	return compiler.build([]);
 }
 
 test("default selector, with all declarations, in the base layer", async () => {
-	const css = await compileWith('@plugin "lrlqip/tailwind";');
+	const css = await compileWith('@plugin "lrlqip/decoder/tailwind";');
 	assert.match(css, /@layer base/);
 	const got = ruleFor(css, want.selector);
 	assert.deepEqual(normalised(got.declarations), normalised(want.declarations));
 });
 
 test("the selector option replaces the selector", async () => {
-	const css = await compileWith('@plugin "lrlqip/tailwind" { selector: ".lqip"; }');
+	const css = await compileWith('@plugin "lrlqip/decoder/tailwind" { selector: ".lqip"; }');
 	const got = ruleFor(css, ".lqip");
 	assert.deepEqual(normalised(got.declarations), normalised(want.declarations));
 	assert.ok(!css.includes("force-lqip"), "the default selector must not also be emitted");
 });
 
 test("an empty selector option is rejected", () => {
-	const handler = require("../tailwind.cjs")({ selector: "  " }).handler;
+	const handler = require("../dist/cjs/tailwind.js")({ selector: "  " }).handler;
 	assert.throws(() => handler({ addBase() {} }), /non-empty string/);
 });

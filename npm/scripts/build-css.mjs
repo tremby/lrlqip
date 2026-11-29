@@ -3,8 +3,8 @@
 // from the repository's canonical stylesheet (../lqip-decoder.css),
 // which is also what the Rust contract test (tests/css_contract.rs) checks against the encoder.
 //
-//   lqip-decoder.css    the stylesheet, verbatim
-//   mixins.scss         Sass mixins wrapping the same declarations
+//   decoder/decoder.css  the stylesheet, verbatim
+//   decoder/sass.scss    Sass mixins wrapping the same declarations
 //   src/decoder.ts      { selector, declarations } for JS consumers, as Typescript
 //                       (compiled by build.mjs; used by the Tailwind plugin)
 //
@@ -66,11 +66,11 @@ export function parse(css) {
 export function scss({ selector, body }) {
 	// Single-quoted so the selector's own double quotes survive.
 	const quoted = `'${selector.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`;
-	return `// mixins.scss: GENERATED from lqip-decoder.css by scripts/build-css.mjs. Do not edit.
+	return `// sass.scss: GENERATED from lqip-decoder.css by scripts/build-css.mjs. Do not edit.
 //
 // Requires Dart Sass >= 1.69 (older versions reject relative colour syntax).
 //
-//   @use "lrlqip/mixins" as lqip;
+//   @use "lrlqip/decoder/sass" as lqip;
 //
 //   // The default selector
 //   // (lazy-loaded images carrying --lqip, plus a force mechanism):
@@ -83,7 +83,7 @@ export function scss({ selector, body }) {
 //   .thumbnail { @include lqip.decoder; }
 //
 //   // Change the default selector for the whole module:
-//   @use "lrlqip/mixins" as lqip with ($selector: ".lqip");
+//   @use "lrlqip/decoder/sass" as lqip with ($selector: ".lqip");
 //
 // The element still needs the value as an inline custom property:
 //   <img style="--lqip:-92437" ...>
@@ -117,8 +117,9 @@ export const declarations = ${JSON.stringify(Object.fromEntries(declarations), n
 export function build() {
 	const css = readFileSync(source, "utf8");
 	const parsed = parse(css);
-	writeFileSync(join(root, "lqip-decoder.css"), css);
-	writeFileSync(join(root, "mixins.scss"), scss(parsed));
+	mkdirSync(join(root, "decoder"), { recursive: true });
+	writeFileSync(join(root, "decoder", "decoder.css"), css);
+	writeFileSync(join(root, "decoder", "sass.scss"), scss(parsed));
 	mkdirSync(join(root, "src"), { recursive: true });
 	writeFileSync(join(root, "src", "decoder.ts"), ts(parsed));
 	return parsed;

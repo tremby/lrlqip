@@ -8,7 +8,6 @@
 /npm/*.tgz
 /npm/LICENCE
 /npm/THIRD-PARTY-NOTICES.md
-/npm/lqip-decoder.css
-/npm/mixins.scss
+/npm/decoder
 /npm/dist
 /npm/src/decoder.ts
