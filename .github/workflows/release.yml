@@ -1,0 +1,95 @@
+name: Release
+
+# Pushing a tag like v0.2.0 checks everything, builds every platform, creates the GitHub release
+# and publishes the npm package. Do that once the version has been bumped (scripts/set-version.sh),
+# committed and pushed to main, and scripts/release-check.sh passes locally.
+#
+# Running it by hand (Actions, Release, Run workflow) is a rehearsal:
+# everything is built and checked, and nothing is published.
+#
+# The npm package is published with trusted publishing, so no token is stored.
+# That is configured on npmjs.com for this repository and this file name (release.yml);
+# renaming the file breaks publishing.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  check-tag:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: The tag must be on main
+        if: github.ref_type == 'tag'
+        run: |
+          git fetch origin main
+          git merge-base --is-ancestor "$GITHUB_SHA" origin/main ||
+            { echo "::error::$GITHUB_REF_NAME is not a commit on main"; exit 1; }
+
+  build:
+    needs: check-tag
+    uses: ./.github/workflows/build.yml
+    with:
+      tag: ${{ github.ref_type == 'tag' && github.ref_name || '' }}
+
+  publish:
+    needs: build
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # to create the GitHub release
+      id-token: write # for npm trusted publishing
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: vendor
+      - name: Put the binaries where the npm package expects them
+        run: tar -C npm -xf vendor.tar
+
+      # Steps that can be undone come first; npm publishing can't be, so it is last.
+      # Both steps are safe to re-run if something fails part way.
+      - name: GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/* --clobber
+          else
+            flags=(--verify-tag --generate-notes)
+            if [[ $GITHUB_REF_NAME == *-* ]]; then flags+=(--prerelease); fi
+            gh release create "$GITHUB_REF_NAME" dist/* "${flags[@]}"
+          fi
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24 # trusted publishing needs npm 11.5.1 or later
+          registry-url: https://registry.npmjs.org
+      - name: Publish to npm
+        run: |
+          version=${GITHUB_REF_NAME#v}
+          if [[ -n $(npm view "lrlqip@$version" version 2>/dev/null) ]]; then
+            echo "lrlqip@$version is already on npm; nothing to publish"
+            exit 0
+          fi
+          flags=(--access public)
+          # A prerelease must not become what `npm install lrlqip` gets.
+          if [[ $version == *-* ]]; then flags+=(--tag next); fi
+          cd npm
+          npm ci
+          npm publish "${flags[@]}"
