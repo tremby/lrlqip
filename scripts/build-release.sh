@@ -8,8 +8,14 @@
 # the release profile's LTO makes most of each build a single-threaded pass,
 # so building them one after another leaves most cores idle.
 # Each platform has its own target directory (target/cross/<triple>),
-# because parallel cargo runs sharing one would wait on each other's lock.
-# Each build's output goes to target/cross/<triple>.log, which is printed if it fails.
+# because parallel cargo runs sharing one would wait on each other's lock,
+# and its own cargo-zigbuild cache directory (target/cross/<triple>/zigbuild):
+# every cargo-zigbuild run creates the same `ar` and `lib` links in its cache directory,
+# checking first whether they exist, so runs starting together on a fresh machine can race,
+# and the loser fails with "File exists".
+# Zig's own cache is safe to share.
+# The builds' output is shown as it comes, each line prefixed with its platform,
+# and kept in target/cross/<triple>.log; a failed build's log is shown again at the end.
 #
 # Then for each platform:
 # - put the binary in npm/vendor/<platform>/, for the npm package, and
@@ -39,22 +45,25 @@ mkdir -p "$stub"
 printf 'LIBRARY api-ms-win-core-synch-l1-2-0\nEXPORTS\nWaitOnAddress\nWakeByAddressAll\nWakeByAddressSingle\n' >"$stub/synchronization.def"
 zig dlltool -m i386:x86-64 -d "$stub/synchronization.def" -l "$stub/libsynchronization.a"
 
+# The exit status is cargo's, since pipefail is set.
 build() {
-	local triple=$1 flags=${RUSTFLAGS:-}
+	local triple=$1 key=$2 flags=${RUSTFLAGS:-}
 	[[ $triple == *windows-gnu ]] && flags+=" -L native=$stub"
-	RUSTFLAGS=$flags CARGO_TARGET_DIR=target/cross/$triple \
-		cargo zigbuild --release --locked --target "$triple" >"target/cross/$triple.log" 2>&1
+	RUSTFLAGS=$flags CARGO_TARGET_DIR=target/cross/$triple CARGO_ZIGBUILD_CACHE_DIR=$PWD/target/cross/$triple/zigbuild \
+		cargo zigbuild --release --locked --target "$triple" 2>&1 |
+		tee "target/cross/$triple.log" |
+		sed -u "s/^/[$key] /"
 }
 
+echo "building every platform in parallel..."
 triples=()
 pids=()
-while read -r triple _; do
+while read -r triple key _; do
 	case $triple in '' | '#'*) continue ;; esac
-	build "$triple" &
+	build "$triple" "$key" &
 	triples+=("$triple")
 	pids+=($!)
 done <scripts/targets.txt
-echo "building ${#triples[@]} platforms in parallel..."
 
 start=$SECONDS
 failed=()
