@@ -1,12 +1,15 @@
 name: Build
 
-# Builds the binaries for every platform, checks everything (scripts/release-check.sh, in the
-# same nix shell as local development), then runs each binary on its own platform.
-# This is called by ci.yml and release.yml. It publishes nothing.
+# Builds the binaries for every platform,
+# checks everything (scripts/release-check.sh, in the same nix shell as local development),
+# then runs each binary on its own platform.
+# This is called by ci.yml and release.yml.
+# It publishes nothing.
 #
 # Artifacts, for later jobs of the calling workflow:
 #   dist    the archives and SHA256SUMS for the Github release
-#   vendor  vendor.tar, the binaries for the npm package (as a tar file to keep the executable bits)
+#   vendor  vendor.tar, the binaries for the npm package
+#           (as a tar file to keep the executable bits)
 
 on:
   workflow_call:
@@ -26,7 +29,18 @@ jobs:
     steps:
       - uses: actions/checkout@v6
       - uses: cachix/install-nix-action@v31
-      # Downloaded crates and compiled dependencies, for every platform and the checks.
+      # The nix store, so the shell's tools aren't fetched again on every run.
+      # The Rust toolchain especially:
+      # it isn't in nix's binary cache,
+      # so without this every run downloads it from rust-lang.org and assembles it (about 50s).
+      # Keyed on what decides the shell's contents;
+      # shell.nix reads scripts/targets.txt for the toolchain's targets.
+      - uses: nix-community/cache-nix-action@v7
+        with:
+          primary-key: nix-${{ runner.os }}-${{ hashFiles('**/*.nix', 'flake.lock', 'scripts/targets.txt') }}
+          restore-prefixes-first-match: nix-${{ runner.os }}-
+      # Downloaded crates and compiled dependencies,
+      # for every platform and the checks.
       # Keyed on the toolchain (flake.lock) and the dependencies (Cargo.lock).
       # Caches saved on main are also used by pull requests and by release runs on tags.
       - uses: actions/cache@v6
