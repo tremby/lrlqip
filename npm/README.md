@@ -17,6 +17,8 @@ and the **decoder** (CSS, in the form that suits your project).
 
 ## Encoder
 
+### From a shell
+
 Basic use: `npx lrlqip photo.jpg` prints the integer for one image.
 You could use this for each image as part of a build script
 or your application logic.
@@ -47,7 +49,7 @@ Elsewhere, build the Rust crate yourself and set `LRLQIP_BINARY` to its path.
 ### From Javascript
 
 `lrlqip/encoder` wraps the binary for use in build scripts and application logic.
-It is for Node only, works as an ES module or CommonJS, and has TypeScript types.
+It is for Node only, works as an ES module or CommonJS, and has Typescript types.
 
 ```js
 import { encode, encodeMany } from "lrlqip/encoder";
@@ -67,10 +69,11 @@ transparent images are simply absent from it.
 
 Each `encode` call starts a process.
 For many images, `encodeMany` is faster
-(they are processed in parallel in one process),
-and a datafile (below) also skips images that haven't changed since last time.
+(they are processed in parallel in one process).
 
-To use a datafile from a script, run the binary to update it and then read it.
+Potentially faster still is to use a datafile,
+which allows skipping images that haven't changed since last time.
+To use a datafile from Node, run the binary to update it and then read it.
 `binaryPath()` is the absolute path of the binary for this machine.
 
 ```js
@@ -87,7 +90,7 @@ const value = lqip["img/photo.jpg"].lqip;
 
 ## Decoder
 
-The decoder is one rule.
+The decoder is one CSS rule.
 By default its selector targets
 elements with `--lqip` in their inline style that are `loading=lazy`, `preload=none` or `.force-lqip`.
 Pick whichever form below lets you change that, if you want to.
@@ -143,9 +146,3 @@ For CSS-in-JS and other tooling:
 import { selector, declarations } from "lrlqip/decoder";
 // declarations: { "--lqip-ca": "mod(round(down, …), 4)", …, "background-image": "…" }
 ```
-
-This module imports nothing, so it is safe to use in code that ends up in a browser bundle.
-The package has two entry points, `lrlqip/decoder` (this)
-and `lrlqip/encoder` (for build scripts, Node only),
-and no root export, so that using one never pulls in the other.
-Both work as ES modules and as CommonJS, and come with TypeScript types.

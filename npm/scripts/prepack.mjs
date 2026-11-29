@@ -4,7 +4,7 @@
 //
 // 1. the npm version matches the crate version in ../Cargo.toml
 // 2. the CSS-derived files are regenerated from ../lqip-decoder.css,
-//    and the TypeScript is compiled into dist/ (see build.mjs)
+//    and the Typescript is compiled into dist/ (see build.mjs)
 // 3. LICENCE and THIRD-PARTY-NOTICES.md are copied in
 //    (the notices must travel with the stylesheet and the encoder)
 // 4. every supported platform has an executable binary in vendor/
