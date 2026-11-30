@@ -129,6 +129,13 @@ bump `ALGORITHM_VERSION` in `src/lib.rs`
 so that datafiles recompute their entries.
 The golden tests moving is the prompt.
 
+### Web demo
+
+`web/` is a page which runs the encoder in the browser, built to Wasm.
+From `nix develop`, run `scripts/build-demo.sh`,
+then serve `web/` over HTTP, such as with
+`python3 -m http.server -d web --bind 127.0.0.1`.
+
 ### Releasing
 
 Github Actions does the release when a version tag is pushed.

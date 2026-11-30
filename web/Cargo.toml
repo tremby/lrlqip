@@ -1,0 +1,15 @@
+# The Wasm wrapper of the encoder for the web demo (index.html).
+[package]
+name = "lrlqip-web"
+version = "0.0.0"
+edition = "2024"
+license = "MIT"
+publish = false
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+lrlqip = { path = ".." }
+# Must be the same version as the wasm-bindgen command (see shell.nix).
+wasm-bindgen = "=0.2.130"

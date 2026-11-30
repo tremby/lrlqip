@@ -1,6 +1,7 @@
 /target
 /result
 /dist
+/web/pkg
 
 # npm package: built or generated, never committed
 /npm/node_modules

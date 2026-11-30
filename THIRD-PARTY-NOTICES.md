@@ -2,7 +2,8 @@
 
 This project is MIT licensed (see `LICENCE`).
 It incorporates or derives from the work below.
-Every licence involved is permissive.
+Every licence on the code is permissive;
+the demo's example photos have their own, below.
 
 ## Incorporated or derived
 
@@ -43,6 +44,17 @@ Every licence involved is permissive.
   He releases the code into the public domain,
   and also offers it under the MIT licence below
   for those who cannot or do not want to use public-domain software.
+
+### `web/examples/`: example photos for the web demo
+
+- Photos from Unsplash by
+  [AJ](https://unsplash.com/photos/McsNra2VRQQ),
+  [H&CO](https://unsplash.com/photos/3JFVNo4ukKQ),
+  and [Tienko Dima](https://unsplash.com/photos/uYoVf9I6ANI),
+  copied from the examples in
+  <https://leanrada.com/notes/css-only-lqip/>.
+- Licence: the Unsplash License (<https://unsplash.com/license>), not MIT.
+  They are not covered by this project's licence.
 
 ## Consulted, not copied
 

@@ -13,6 +13,9 @@
 //!   Decoded as L = ll/3*0.6+0.2, a = aaa/8*0.7-0.35, b = (bbb+1)/8*0.7-0.35
 //!   (note the asymmetric +1 on b; the encoder and decoder must agree on it).
 
+/// The version of this crate.
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
 /// The bit layout shared with `lqip-decoder.css`.
 /// `tests/css_contract.rs` checks the stylesheet against these constants.
 pub mod layout {

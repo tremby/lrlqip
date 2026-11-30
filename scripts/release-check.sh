@@ -9,6 +9,7 @@
 # It checks that the versions agree,
 # runs the formatting,
 # lint and test checks,
+# builds the web demo (scripts/build-demo.sh),
 # builds the binaries for every platform (scripts/build-release.sh),
 # tests the npm package with them,
 # and checks the files a release would upload.
@@ -53,11 +54,14 @@ fi
 echo "version $version"
 
 step "formatting and lint"
-cargo fmt --check
-cargo clippy --all-targets --locked -- -D warnings
+cargo fmt --all --check
+cargo clippy --workspace --all-targets --locked -- -D warnings
 
 step "rust tests"
 cargo test --locked
+
+step "web demo"
+scripts/build-demo.sh
 
 step "build every platform"
 rm -rf dist npm/vendor

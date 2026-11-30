@@ -1,0 +1,382 @@
+<!doctype html>
+<html lang="en">
+<head>
+	<meta charset="utf-8">
+	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<title>lrlqip demo</title>
+	<link rel="stylesheet" href="pkg/lqip-decoder.css">
+	<style>
+		:root {
+			color-scheme: light dark;
+			--page: light-dark(#ffffff, #17181c);
+			--card: light-dark(#f4f4f6, #222429);
+			--text: light-dark(#1d1e22, #e6e6e9);
+			--muted: light-dark(#62656d, #a0a3ab);
+			--line: light-dark(#d6d7dc, #3b3e46);
+			--accent: light-dark(#2563c9, #7eaaf5);
+		}
+		:root[data-theme="light"] { color-scheme: light; }
+		:root[data-theme="dark"] { color-scheme: dark; }
+		body {
+			background: var(--page);
+			color: var(--text);
+			font-family: system-ui, sans-serif;
+			line-height: 1.5;
+			max-width: 52rem;
+			margin: 2rem auto;
+			padding: 0 1rem;
+		}
+		a { color: var(--accent); }
+		header { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+		h1 { margin: 0; }
+		.theme { display: flex; align-items: center; gap: 0.5rem; color: var(--muted); }
+		.theme svg { width: 1.25rem; height: 1.25rem; cursor: pointer; }
+		select, button { font: inherit; }
+		header + p { margin-bottom: 0.5rem; }
+		details { margin-bottom: 1.25rem; }
+		summary { cursor: pointer; color: var(--muted); }
+		.drop {
+			display: grid;
+			gap: 0.75rem;
+			justify-items: center;
+			padding: 1.5rem 1rem;
+			border: 2px dashed var(--line);
+			border-radius: 0.75rem;
+		}
+		.drop p { margin: 0; }
+		.drop p:last-child { display: flex; align-items: center; gap: 0.5rem; }
+		.dragging .drop {
+			border-color: var(--accent);
+			background: color-mix(in srgb, var(--accent) 15%, var(--page));
+		}
+		.dragging::after {
+			content: "";
+			position: fixed;
+			inset: 0.5rem;
+			border: 3px dashed var(--accent);
+			border-radius: 1rem;
+			pointer-events: none;
+		}
+		section {
+			background: var(--card);
+			border: 1px solid var(--line);
+			border-radius: 0.75rem;
+			margin-top: 1.5rem;
+			padding: 0.75rem;
+		}
+		.info { display: flex; align-items: start; gap: 0.75rem; }
+		.info p {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: baseline;
+			column-gap: 1rem;
+			flex: 1;
+			margin: 0;
+			overflow-wrap: anywhere;
+		}
+		/* Naming a font before the generic one avoids the smaller default monospace size */
+		code {
+			background: color-mix(in srgb, var(--text) 8%, transparent);
+			border-radius: 0.3em;
+			font-family: ui-monospace, Menlo, Consolas, monospace;
+			font-size: 1em;
+			padding: 0.1em 0.35em;
+		}
+		.credit { color: var(--muted); }
+		.remove {
+			background: none;
+			border: 0;
+			border-radius: 0.4rem;
+			color: var(--muted);
+			cursor: pointer;
+			line-height: 1.5;
+			padding: 0 0.5rem;
+		}
+		.remove:hover { background: var(--line); color: var(--text); }
+		.images {
+			display: grid;
+			grid-template-columns: 1fr 1fr;
+			align-items: start;
+			gap: 0.75rem;
+			margin-top: 0.75rem;
+		}
+		.images > * { width: 100%; border-radius: 0.5rem; }
+		.error { margin: 0.5rem 0 0; }
+		.images > .none {
+			box-sizing: border-box;
+			display: flex;
+			flex-direction: column;
+			justify-content: center;
+			align-items: center;
+			padding: 0.5rem;
+			border: 2px dashed var(--line);
+			color: var(--muted);
+			text-align: center;
+		}
+		footer {
+			display: flex;
+			flex-wrap: wrap;
+			justify-content: center;
+			gap: 0.5rem 1.5rem;
+			border-top: 1px solid var(--line);
+			margin-top: 2rem;
+			padding-top: 1rem;
+		}
+		::view-transition-old(root), ::view-transition-new(root) { animation-duration: 0.4s; }
+	</style>
+</head>
+<body>
+	<header>
+		<h1>lrlqip demo</h1>
+		<label class="theme">
+			<svg viewBox="0 0 24 24" aria-hidden="true">
+				<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/>
+				<path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>
+			</svg>
+			<select id="theme" aria-label="Colour theme">
+				<option value="">Auto</option>
+				<option value="light">Light</option>
+				<option value="dark">Dark</option>
+			</select>
+		</label>
+	</header>
+	<p>Turn images into CSS-only blurry placeholders, entirely in your browser.</p>
+	<details>
+		<summary>About</summary>
+		<p>
+			A Wasm build of the <a href="https://github.com/tremby/lrlqip">lrlqip</a>
+			<span id="version"></span> encoder for
+			<a href="https://leanrada.com/notes/css-only-lqip/">Lean Rada's CSS-only LQIP scheme</a>.
+			The placeholders here are live, drawn by its CSS decoder.
+		</p>
+		<p>
+			To use one, include
+			<a href="https://github.com/tremby/lrlqip/blob/main/lqip-decoder.css">the decoder stylesheet</a>
+			(also in <a href="https://www.npmjs.com/package/lrlqip">the NPM package</a>)
+			and copy the <code>style</code> attribute onto an
+			<code>&lt;img loading="lazy"&gt;</code>.
+		</p>
+	</details>
+
+	<div class="drop">
+		<p>Drop images anywhere, or choose them:</p>
+		<input id="files" type="file" accept="image/*,.jxl" multiple disabled>
+		<p>
+			<label><input id="composite" type="checkbox"> Composite transparency onto</label>
+			<input id="color" type="color" aria-label="Background colour">
+		</p>
+	</div>
+	<div id="results"></div>
+	<footer>
+		<a href="https://github.com/tremby/lrlqip">Github</a>
+		<a href="https://www.npmjs.com/package/lrlqip">NPM</a>
+		<a href="https://leanrada.com/notes/css-only-lqip/">The scheme</a>
+		<a href="https://github.com/tremby/lrlqip/blob/main/LICENCE">Licence</a>
+	</footer>
+
+	<script type="module">
+		import init, { encode, version } from "./pkg/lrlqip_web.js";
+
+		const theme = document.getElementById("theme");
+		const files = document.getElementById("files");
+		const composite = document.getElementById("composite");
+		const color = document.getElementById("color");
+		const results = document.getElementById("results");
+
+		// Update functions for the rows whose images have transparency
+		const transparentRows = new Set();
+		function refresh() {
+			for (const update of transparentRows) update();
+		}
+		composite.addEventListener("change", refresh);
+		color.addEventListener("change", refresh);
+
+		// The background color follows the page's until one is chosen
+		let colorChosen = false;
+		function followPageColor() {
+			if (colorChosen) return;
+			const channels = getComputedStyle(document.body).backgroundColor.match(/\d+/g);
+			color.value = "#" + channels.slice(0, 3)
+				.map((channel) => Number(channel).toString(16).padStart(2, "0"))
+				.join("");
+			refresh();
+		}
+		color.addEventListener("input", () => {
+			colorChosen = true;
+			composite.checked = true;
+		});
+
+		function applyTheme() {
+			document.documentElement.dataset.theme = theme.value;
+			followPageColor();
+		}
+		// Storage can be unavailable, in which case the choice just isn't remembered
+		try {
+			theme.value = localStorage.getItem("theme") ?? "";
+		} catch {}
+		applyTheme();
+		theme.addEventListener("change", () => {
+			// Cross-fade where the browser can
+			if (document.startViewTransition) document.startViewTransition(applyTheme);
+			else applyTheme();
+			try {
+				localStorage.setItem("theme", theme.value);
+			} catch {}
+		});
+		// A label only focuses a select, so open it from the icon where possible
+		document.querySelector(".theme svg").addEventListener("click", (event) => {
+			if (!theme.showPicker) return;
+			event.preventDefault();
+			theme.showPicker();
+		});
+		matchMedia("(prefers-color-scheme: dark)").addEventListener("change", followPageColor);
+
+		function element(tag, properties = {}, ...children) {
+			const node = Object.assign(document.createElement(tag), properties);
+			node.append(...children);
+			return node;
+		}
+
+		// The row is placed before anything is awaited, so rows keep the order of the calls
+		async function add(file, { credit, atEnd = false } = {}) {
+			const info = element("p", {}, element("span", { textContent: file.name }));
+			const remove = element("button", {
+				type: "button",
+				className: "remove",
+				textContent: "✕",
+				title: "Remove",
+				ariaLabel: `Remove ${file.name}`,
+			});
+			const section = element("section", {}, element("div", { className: "info" }, info, remove));
+			let url, update;
+			remove.addEventListener("click", () => {
+				section.remove();
+				transparentRows.delete(update);
+				if (url) URL.revokeObjectURL(url);
+			});
+			if (atEnd) results.append(section);
+			else results.prepend(section);
+
+			try {
+				const bytes = new Uint8Array(await file.arrayBuffer());
+				// Without a background, there's no value for an image with transparency
+				const opaqueValue = encode(bytes);
+				const code = element("code");
+				info.append(code);
+				if (credit) {
+					const link = element("a", {
+						href: `https://unsplash.com/photos/${credit.id}`,
+						textContent: credit.author,
+					});
+					info.append(element("span", { className: "credit" }, "Photo by ", link, " on Unsplash"));
+				}
+
+				url = URL.createObjectURL(file);
+				let original = element("img", { src: url, alt: file.name });
+				let ratio = "3 / 2";
+				try {
+					await original.decode();
+					ratio = `${original.naturalWidth} / ${original.naturalHeight}`;
+				} catch {
+					original = element("div", { textContent: "This browser can't display the original." });
+				}
+				let placeholder = element("div");
+				section.append(element("div", { className: "images" }, original, placeholder));
+
+				function show(value, reason) {
+					const next = element("div");
+					next.style.aspectRatio = ratio;
+					if (value === undefined) {
+						next.className = "none";
+						next.append(element("strong", { textContent: "No LQIP" }), reason);
+					} else {
+						next.className = "force-lqip";
+						next.setAttribute("style", `--lqip:${value}; aspect-ratio: ${ratio}`);
+					}
+					code.hidden = value === undefined;
+					code.textContent = `style="--lqip:${value}"`;
+					placeholder.replaceWith(next);
+					placeholder = next;
+				}
+
+				if (opaqueValue !== undefined) {
+					show(opaqueValue);
+				} else if (section.isConnected) {
+					update = () => {
+						const background = composite.checked ? color.value : undefined;
+						original.style.background = background ?? "";
+						try {
+							show(
+								background && encode(bytes, background),
+								"This image has transparency. Tick “Composite transparency onto” above.",
+							);
+						} catch (error) {
+							show(undefined, error.message);
+						}
+					};
+					transparentRows.add(update);
+					update();
+				}
+			} catch (error) {
+				section.append(element("p", { className: "error", textContent: error.message }));
+			}
+		}
+
+		async function addAll(list) {
+			for (const file of list) await add(file);
+		}
+
+		// Types are all that can be seen during a drag.
+		// The empty type is for browsers which don't know Jpeg XL.
+		const types = ["image/jpeg", "image/png", "image/webp", "image/gif", "image/jxl", ""];
+		function dragging(on) {
+			document.body.classList.toggle("dragging", on);
+		}
+		function dragOver(event) {
+			if (!event.dataTransfer.types.includes("Files")) return;
+			event.preventDefault();
+			const suitable = !files.disabled && [...event.dataTransfer.items]
+				.some((item) => item.kind === "file" && types.includes(item.type));
+			event.dataTransfer.dropEffect = suitable ? "copy" : "none";
+			dragging(suitable);
+		}
+		document.addEventListener("dragenter", dragOver);
+		document.addEventListener("dragover", dragOver);
+		document.addEventListener("dragleave", (event) => {
+			// No related target means the drag has left the window
+			if (!event.relatedTarget) dragging(false);
+		});
+		document.addEventListener("dragend", () => dragging(false));
+		document.addEventListener("drop", (event) => {
+			if (!event.dataTransfer.types.includes("Files")) return;
+			event.preventDefault();
+			dragging(false);
+			if (!files.disabled) addAll([...event.dataTransfer.files]);
+		});
+
+		files.addEventListener("change", () => {
+			const chosen = [...files.files];
+			// So that choosing the same file again counts as a change
+			files.value = "";
+			addAll(chosen);
+		});
+
+		await init();
+		document.getElementById("version").textContent = version();
+		files.disabled = false;
+
+		const examples = [
+			{ author: "AJ", slug: "aj", id: "McsNra2VRQQ" },
+			{ author: "H&CO", slug: "henry-co", id: "3JFVNo4ukKQ" },
+			{ author: "Tienko Dima", slug: "tienko-dima", id: "uYoVf9I6ANI" },
+		];
+		for (const credit of examples) {
+			const name = `${credit.slug}-${credit.id}-unsplash.jpg`;
+			const response = await fetch(`examples/${name}`);
+			if (response.ok) {
+				await add(new File([await response.blob()], name), { credit, atEnd: true });
+			}
+		}
+	</script>
+</body>
+</html>

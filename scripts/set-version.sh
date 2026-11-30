@@ -15,8 +15,8 @@ cd "$(dirname "$0")/.."
 [[ $# -eq 1 ]] || { echo "usage: $0 <version | major | minor | patch>" >&2; exit 1; }
 
 case $1 in
-major | minor | patch) cargo set-version --bump "$1" ;;
-*) cargo set-version "$1" ;;
+major | minor | patch) cargo set-version -p lrlqip --bump "$1" ;;
+*) cargo set-version -p lrlqip "$1" ;;
 esac
 
 version=$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)
