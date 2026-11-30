@@ -191,11 +191,16 @@
 		composite.addEventListener("change", refresh);
 		color.addEventListener("change", refresh);
 
-		// The background color follows the page's until one is chosen
+		// The background color follows the cards' until one is chosen
 		let colorChosen = false;
-		function followPageColor() {
+		function followCardColor() {
 			if (colorChosen) return;
-			const channels = getComputedStyle(document.body).backgroundColor.match(/\d+/g);
+			// An element is needed to resolve the theme's color, and there may be no cards
+			const probe = document.createElement("div");
+			probe.style.backgroundColor = "var(--card)";
+			document.body.append(probe);
+			const channels = getComputedStyle(probe).backgroundColor.match(/\d+/g);
+			probe.remove();
 			color.value = "#" + channels.slice(0, 3)
 				.map((channel) => Number(channel).toString(16).padStart(2, "0"))
 				.join("");
@@ -208,7 +213,7 @@
 
 		function applyTheme() {
 			document.documentElement.dataset.theme = theme.value;
-			followPageColor();
+			followCardColor();
 		}
 		// Storage can be unavailable, in which case the choice just isn't remembered
 		try {
@@ -229,7 +234,7 @@
 			event.preventDefault();
 			theme.showPicker();
 		});
-		matchMedia("(prefers-color-scheme: dark)").addEventListener("change", followPageColor);
+		matchMedia("(prefers-color-scheme: dark)").addEventListener("change", followCardColor);
 
 		function element(tag, properties = {}, ...children) {
 			const node = Object.assign(document.createElement(tag), properties);
