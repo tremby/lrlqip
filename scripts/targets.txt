@@ -1,11 +1,13 @@
 # The platforms the encoder is released for.
-# One row per platform, columns # separated by spaces;
+# One row per platform, columns separated by spaces;
 # blank lines and lines starting with # are ignored.
 #
 # Read by scripts/build-release.sh,
-# by npm/scripts/prepack.mjs (which checks the package has a binary for every row)
-# and by the nix release shell (which # takes the first column as the Rust targets to install).
-# Keep the Rust triple in the first column and use spaces, not tabs, between columns.
+# by npm/scripts/prepack.mjs (which checks the package has a binary for every row),
+# and by the nix release shell
+# (which takes the first column as the Rust targets to install).
+# Keep the Rust triple in the first column
+# and use spaces, not tabs, between columns.
 #
 # rust triple                 npm key        executable   format  machine
 x86_64-unknown-linux-musl     linux-x64      lrlqip       elf     x86_64
