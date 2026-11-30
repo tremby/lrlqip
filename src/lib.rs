@@ -8,8 +8,8 @@
 //! ```
 //!
 //! * c0..c5: six 2-bit brightness cells of a 3x2 grid (row-major),
-//!   each the cell's Oklab lightness relative to the base colour, as `0.5 + dL` in 0..3.
-//! * ll (2 bits), aaa, bbb (3 bits each): the base colour in Oklab, quantised.
+//!   each the cell's Oklab lightness relative to the base color, as `0.5 + dL` in 0..3.
+//! * ll (2 bits), aaa, bbb (3 bits each): the base color in Oklab, quantized.
 //!   Decoded as L = ll/3*0.6+0.2, a = aaa/8*0.7-0.35, b = (bbb+1)/8*0.7-0.35
 //!   (note the asymmetric +1 on b; the encoder and decoder must agree on it).
 
@@ -22,7 +22,7 @@ pub mod layout {
 	pub const CELL_SHIFTS: [u32; 6] = [18, 16, 14, 12, 10, 8];
 	pub const LL_SHIFT: u32 = 6;
 	pub const AAA_SHIFT: u32 = 3;
-	// Base colour decode: L = ll/3*L_SCALE + L_OFFSET, a = aaa/8*AB_SCALE - AB_OFFSET,
+	// Base color decode: L = ll/3*L_SCALE + L_OFFSET, a = aaa/8*AB_SCALE - AB_OFFSET,
 	// b = (bbb+1)/8*AB_SCALE - AB_OFFSET
 	pub const L_SCALE: f64 = 0.6;
 	pub const L_OFFSET: f64 = 0.2;
@@ -33,7 +33,7 @@ pub mod layout {
 /// Version of the encoding algorithm, stored alongside each cached value.
 ///
 /// Bump this whenever the integer produced for the same pixels could change:
-/// a quantisation fix, a different sharpen sigma,
+/// a quantization fix, a different sharpen sigma,
 /// or a dependency upgrade that changes decoded pixels (such as the Jpeg decoder).
 /// Ordinary releases leave it alone so cached values stay valid.
 /// If the golden tests need new expectations, that is the prompt to bump it.
@@ -53,7 +53,7 @@ use std::io::Cursor;
 pub enum Error {
 	/// The image has pixels that are not fully opaque; the scheme can't express alpha.
 	Transparent,
-	/// The palette quantiser failed (mirrors a crash in the reference implementation).
+	/// The palette quantizer failed (mirrors a crash in the reference implementation).
 	Quantize,
 	Decode(image::ImageError),
 }
@@ -83,7 +83,7 @@ pub struct Details {
 	pub ll: u32,
 	pub aaa: u32,
 	pub bbb: u32,
-	/// The 3x2 cell colours (row-major) after the downscale.
+	/// The 3x2 cell colors (row-major) after the downscale.
 	pub cells: [[u8; 3]; 6],
 	/// The six 2-bit cell values.
 	pub q: [u32; 6],
@@ -109,9 +109,9 @@ fn scale_for_diff(x: f64, chroma: f64) -> f64 {
 	x / (1e-6 + chroma.powf(0.5))
 }
 
-/// Nearest of the 4*8*8 representable base colours:
-/// lightness plus the (chroma-normalised) direction of a/b,
-/// with a small penalty on the grey cell.
+/// Nearest of the 4*8*8 representable base colors:
+/// lightness plus the (chroma-normalized) direction of a/b,
+/// with a small penalty on the gray cell.
 fn find_oklab_bits(t: Oklab) -> (u32, u32, u32) {
 	let tc = t.a.hypot(t.b);
 	let (sa, sb) = (scale_for_diff(t.a, tc), scale_for_diff(t.b, tc));
@@ -142,7 +142,7 @@ fn find_oklab_bits(t: Oklab) -> (u32, u32, u32) {
 pub fn encode_rgb(rgb: &[[u8; 3]], w: usize, h: usize) -> Result<Encoded, Error> {
 	assert_eq!(rgb.len(), w * h);
 
-	// Dominant colour: palette[0] of a 4-colour MMCQ over every 10th pixel.
+	// Dominant color: palette[0] of a 4-color MMCQ over every 10th pixel.
 	let sampled: Vec<[u8; 3]> = rgb.iter().step_by(10).copied().collect();
 	let dominant = quant::first_palette_color(&sampled, 4)
 		.map_err(|_| Error::Quantize)?
@@ -166,7 +166,7 @@ pub fn encode_rgb(rgb: &[[u8; 3]], w: usize, h: usize) -> Result<Encoded, Error>
 	})
 }
 
-/// Composite a colour channel onto a background channel, in gamma-encoded sRGB as browsers do,
+/// Composite a color channel onto a background channel, in gamma-encoded sRGB as browsers do,
 /// rounding to the nearest value.
 fn over(c: u8, alpha: u8, bg: u8) -> u8 {
 	let (c, alpha, bg) = (u32::from(c), u32::from(alpha), u32::from(bg));
@@ -176,7 +176,7 @@ fn over(c: u8, alpha: u8, bg: u8) -> u8 {
 /// Encode a decoded image.
 ///
 /// If any pixel is not fully opaque,
-/// the image is composited onto `background` (an sRGB colour) if one is given,
+/// the image is composited onto `background` (an sRGB color) if one is given,
 /// and otherwise refused with `Error::Transparent`.
 pub fn encode_image(img: &DynamicImage, background: Option<[u8; 3]>) -> Result<Encoded, Error> {
 	let (w, h) = (img.width() as usize, img.height() as usize);
@@ -221,8 +221,8 @@ pub fn encode_image(img: &DynamicImage, background: Option<[u8; 3]>) -> Result<E
 	Ok(encoded)
 }
 
-/// Convert an image with an embedded colour profile to sRGB,
-/// which is what the encoding (and CSS colours, for the background) assume.
+/// Convert an image with an embedded color profile to sRGB,
+/// which is what the encoding (and CSS colors, for the background) assume.
 ///
 /// The image is returned as it was if the profile can't be read or isn't an RGB one,
 /// or if converting to sRGB would change nothing at 8 bits,
@@ -241,7 +241,7 @@ fn to_srgb(img: DynamicImage, icc: &[u8]) -> DynamicImage {
 		return img;
 	};
 
-	// A colour profile of this kind is a curve per channel and then a matrix,
+	// A color profile of this kind is a curve per channel and then a matrix,
 	// so if every pure-channel ramp comes through unchanged, so does everything else.
 	let channels = layout.channels();
 	let mut ramps = Vec::with_capacity(256 * 3 * channels);
@@ -287,7 +287,7 @@ fn decode(mut decoder: impl ImageDecoder, orient: bool) -> Result<DynamicImage, 
 	})
 }
 
-/// Decode (honouring orientation and any colour profile) and encode, as `encode_image` does.
+/// Decode (honoring orientation and any color profile) and encode, as `encode_image` does.
 pub fn encode_bytes(bytes: &[u8], background: Option<[u8; 3]>) -> Result<Encoded, Error> {
 	let img = if is_jxl(bytes) {
 		// jxl-oxide renders with the codestream's orientation applied; the default
@@ -302,8 +302,8 @@ pub fn encode_bytes(bytes: &[u8], background: Option<[u8; 3]>) -> Result<Encoded
 	encode_image(&img, background)
 }
 
-/// Parse a hex colour such as `fff`, `#fff` or `#1a2b3c`, or `black` or `white`.
-pub fn parse_colour(s: &str) -> Option<[u8; 3]> {
+/// Parse a hex color such as `fff`, `#fff` or `#1a2b3c`, or `black` or `white`.
+pub fn parse_color(s: &str) -> Option<[u8; 3]> {
 	if s.eq_ignore_ascii_case("black") {
 		return Some([0; 3]);
 	}
@@ -322,8 +322,8 @@ pub fn parse_colour(s: &str) -> Option<[u8; 3]> {
 	}
 }
 
-/// A colour as `#rrggbb`.
-pub fn colour_hex([r, g, b]: [u8; 3]) -> String {
+/// A color as `#rrggbb`.
+pub fn color_hex([r, g, b]: [u8; 3]) -> String {
 	format!("#{r:02x}{g:02x}{b:02x}")
 }
 
@@ -389,14 +389,14 @@ mod tests {
 			image::Rgb([(x * 16) as u8, (y * 16) as u8, ((x + y) * 8) as u8])
 		}));
 		let srgb = moxcms::ColorProfile::new_srgb().encode().unwrap();
-		let grey = moxcms::ColorProfile::new_gray_with_gamma(2.2).encode().unwrap();
-		for icc in [&srgb[..], &grey[..], b"not a profile"] {
+		let gray = moxcms::ColorProfile::new_gray_with_gamma(2.2).encode().unwrap();
+		for icc in [&srgb[..], &gray[..], b"not a profile"] {
 			assert_eq!(to_srgb(img.clone(), icc), img);
 		}
 	}
 
 	#[test]
-	fn colours() {
+	fn colors() {
 		for (s, c) in [
 			("fff", [255, 255, 255]),
 			("#000", [0, 0, 0]),
@@ -405,11 +405,11 @@ mod tests {
 			("white", [255, 255, 255]),
 			("Black", [0, 0, 0]),
 		] {
-			assert_eq!(parse_colour(s), Some(c), "{s}");
+			assert_eq!(parse_color(s), Some(c), "{s}");
 		}
 		for s in ["", "#", "ff", "ffff", "#fffffff", "ggg", "#+12345", "red", "fff "] {
-			assert_eq!(parse_colour(s), None, "{s}");
+			assert_eq!(parse_color(s), None, "{s}");
 		}
-		assert_eq!(colour_hex([0x1a, 0x2b, 0xff]), "#1a2bff");
+		assert_eq!(color_hex([0x1a, 0x2b, 0xff]), "#1a2bff");
 	}
 }

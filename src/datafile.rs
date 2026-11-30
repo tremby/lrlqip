@@ -4,7 +4,7 @@
 //! * `hash` is the SHA-256 of the image file's bytes, as 64 hex digits (what `sha256sum` prints).
 //! * `version` is `lrlqip::ALGORITHM_VERSION` at the time the entry was computed.
 //! * `background`, as `#rrggbb`, is only there if the image had transparency
-//!   and was composited onto that colour.
+//!   and was composited onto that color.
 //!
 //! An entry is up to date only if the hash and the version match,
 //! and so does the background if it has one.
@@ -116,8 +116,8 @@ fn make_entry(
 	let version = version.and_then(|n| u32::try_from(n).ok());
 	let background = match background {
 		None => None,
-		Some(s) => match s.and_then(lrlqip::parse_colour) {
-			Some(colour) => Some(colour),
+		Some(s) => match s.and_then(lrlqip::parse_color) {
+			Some(color) => Some(color),
 			None => return fail(format!("{key:?}: expected a hex colour for background")),
 		},
 	};
@@ -247,7 +247,7 @@ pub fn render(format: Format, data: &Data) -> Result<String, DataError> {
 		Format::Json => {
 			let rows = data.iter().map(|(key, e)| {
 				let background = match e.background {
-					Some(bg) => format!(", \"background\": \"{}\"", lrlqip::colour_hex(bg)),
+					Some(bg) => format!(", \"background\": \"{}\"", lrlqip::color_hex(bg)),
 					None => String::new(),
 				};
 				format!(
@@ -268,7 +268,7 @@ pub fn render(format: Format, data: &Data) -> Result<String, DataError> {
 				fields.insert(Yaml::String("hash".into()), Yaml::String(e.hash.clone()));
 				fields.insert(Yaml::String("version".into()), Yaml::Integer(e.version.into()));
 				if let Some(bg) = e.background {
-					let bg = Yaml::String(lrlqip::colour_hex(bg));
+					let bg = Yaml::String(lrlqip::color_hex(bg));
 					fields.insert(Yaml::String("background".into()), bg);
 				}
 				top.insert(Yaml::String(key.clone()), Yaml::Hash(fields));
@@ -281,7 +281,7 @@ pub fn render(format: Format, data: &Data) -> Result<String, DataError> {
 				check_tsv_key(key)?;
 				out.push_str(&format!("{key}\t{}\t{}\t{}", e.lqip, e.hash, e.version));
 				if let Some(bg) = e.background {
-					out.push_str(&format!("\t{}", lrlqip::colour_hex(bg)));
+					out.push_str(&format!("\t{}", lrlqip::color_hex(bg)));
 				}
 				out.push('\n');
 			}

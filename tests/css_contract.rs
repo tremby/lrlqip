@@ -1,6 +1,6 @@
 //! The encoder and `lqip-decoder.css` must agree on the bit layout.
 //! This parses the stylesheet and checks every shift, modulus, offset,
-//! and base-colour formula against the constants the encoder packs with.
+//! and base-color formula against the constants the encoder packs with.
 
 use lrlqip::layout::*;
 
@@ -38,7 +38,7 @@ fn cells_match_layout() {
 }
 
 #[test]
-fn base_colour_fields_match_layout() {
+fn base_color_fields_match_layout() {
 	let (offset, div, modulus) = parse_field("--lqip-ll");
 	assert_eq!((offset, div, modulus), (OFFSET, 1 << LL_SHIFT, 4));
 	let (offset, div, modulus) = parse_field("--lqip-aaa");
@@ -48,7 +48,7 @@ fn base_colour_fields_match_layout() {
 }
 
 #[test]
-fn base_colour_formula_matches_encoder() {
+fn base_color_formula_matches_encoder() {
 	let squash = |s: &str| s.split_whitespace().collect::<Vec<_>>().join(" ");
 	let css = squash(CSS);
 	for expected in [
@@ -64,7 +64,7 @@ fn base_colour_formula_matches_encoder() {
 #[test]
 fn cell_positions_are_row_major() {
 	// ca..cc are the top row (y = 25%) left to right; cd..cf the bottom row (75%).
-	// Each cell has gradients at its centre; check the x/y centres per cell.
+	// Each cell has gradients at its center; check the x/y centers per cell.
 	let at = |name: &str| -> String {
 		let key = format!("var(--lqip-{name}-clr),\n");
 		let i = CSS.find(&key).unwrap_or_else(|| panic!("no plain gradient for {name}"));

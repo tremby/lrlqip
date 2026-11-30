@@ -61,7 +61,7 @@ test("the decoder modules import nothing, so they are safe in a browser bundle",
 test("sass: `rule` with no argument reproduces the full stylesheet", () => {
 	const css = compile(`@use "decoder/sass" as lqip; @include lqip.rule;`);
 	const got = parse(css);
-	// Sass re-serialises selector lists as "a, b"; only whitespace may differ.
+	// Sass re-serializes selector lists as "a, b"; only whitespace may differ.
 	assert.equal(norm(got.selector), norm(parsed.selector), "the selector must survive Sass quoting");
 	assert.deepEqual(got.declarations.map(([p, v]) => [p, norm(v)]), parsed.declarations.map(([p, v]) => [p, norm(v)]));
 });

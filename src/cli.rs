@@ -111,6 +111,6 @@ pub struct Cli {
 }
 
 fn parse_background(s: &str) -> Result<[u8; 3], String> {
-	lrlqip::parse_colour(s)
+	lrlqip::parse_color(s)
 		.ok_or_else(|| "expected black, white, or a hex colour such as fff or 1a2b3c".into())
 }

@@ -21,7 +21,7 @@
 # Then for each platform:
 # - put the binary in npm/vendor/<platform>/, for the npm package, and
 # - write dist/lrlqip-<triple>-v<version>.tar.gz (.zip on Windows),
-#   holding the binary and the licence files, which have to travel with it.
+#   holding the binary and the license files, which have to travel with it.
 # dist/SHA256SUMS covers this version's archives. Nothing is published.
 #
 # Needs cargo-zigbuild, `zig` on PATH, GNU tar, zip (for Windows),

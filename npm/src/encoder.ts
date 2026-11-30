@@ -118,8 +118,8 @@ function failure(result: Finished): Error {
 
 export interface EncodeOptions {
 	/**
-	 * Composite images with transparency onto this colour instead of refusing them.
-	 * A hex colour such as `"#fff"` or `"#1a2b3c"`, or `"black"` or `"white"`.
+	 * Composite images with transparency onto this color instead of refusing them.
+	 * A hex color such as `"#fff"` or `"#1a2b3c"`, or `"black"` or `"white"`.
 	 */
 	background?: string;
 }

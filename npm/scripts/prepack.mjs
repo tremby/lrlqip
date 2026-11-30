@@ -36,7 +36,7 @@ else if (cargoVersion !== npmVersion)
 // 2. generated files
 build();
 
-// 3. licence files
+// 3. license files
 for (const file of ["LICENCE", "THIRD-PARTY-NOTICES.md"])
 	copyFileSync(join(repoRoot, file), join(npmRoot, file));
 

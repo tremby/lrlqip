@@ -11,11 +11,11 @@ const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const want = build(); // regenerates the files the plugin reads
 
 const norm = (s) => s.replace(/\s+/g, " ").replace(/\s*([(),/{};:])\s*/g, "$1").trim();
-const normalised = (declarations) => declarations.map(([p, v]) => [p, norm(v)]);
+const normalized = (declarations) => declarations.map(([p, v]) => [p, norm(v)]);
 
 /**
  * The rule in `css` whose selector is `selector`, parsed.
- * Compared with whitespace normalised: Tailwind pretty-prints and may re-space selectors.
+ * Compared with whitespace normalized: Tailwind pretty-prints and may re-space selectors.
  */
 function ruleFor(css, selector) {
 	for (let open = css.indexOf("{"); open >= 0; open = css.indexOf("{", open + 1)) {
@@ -46,13 +46,13 @@ test("default selector, with all declarations, in the base layer", async () => {
 	const css = await compileWith('@plugin "lrlqip/decoder/tailwind";');
 	assert.match(css, /@layer base/);
 	const got = ruleFor(css, want.selector);
-	assert.deepEqual(normalised(got.declarations), normalised(want.declarations));
+	assert.deepEqual(normalized(got.declarations), normalized(want.declarations));
 });
 
 test("the selector option replaces the selector", async () => {
 	const css = await compileWith('@plugin "lrlqip/decoder/tailwind" { selector: ".lqip"; }');
 	const got = ruleFor(css, ".lqip");
-	assert.deepEqual(normalised(got.declarations), normalised(want.declarations));
+	assert.deepEqual(normalized(got.declarations), normalized(want.declarations));
 	assert.ok(!css.includes("force-lqip"), "the default selector must not also be emitted");
 });
 

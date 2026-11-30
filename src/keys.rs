@@ -1,7 +1,7 @@
 //! Datafile keys: the path of an image as the web application will know it.
 //!
 //! A key is made from the path given on the command line (plus, for a directory,
-//! whatever is found beneath it) by normalising it, dropping the root or drive,
+//! whatever is found beneath it) by normalizing it, dropping the root or drive,
 //! removing `--strip N` leading segments and joining the rest with `/`.
 //! Keys are always relative, and never contain `.` or `..` segments.
 //! Only the key is rewritten; reading files and checking their state uses the real path.
@@ -131,7 +131,7 @@ mod tests {
 	}
 
 	#[test]
-	fn normalises_dots_and_doubled_separators() {
+	fn normalizes_dots_and_doubled_separators() {
 		assert_eq!(file("./img//a.jpg", 0).unwrap(), "img/a.jpg");
 		assert_eq!(file("img/./sub/a.jpg", 0).unwrap(), "img/sub/a.jpg");
 		assert_eq!(file("img/a.jpg/", 0).unwrap(), "img/a.jpg");

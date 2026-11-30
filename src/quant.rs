@@ -1,4 +1,4 @@
-//! Modified median-cut quantisation (MMCQ), used to pick the "dominant" colour.
+//! Modified median-cut quantization (MMCQ), used to pick the "dominant" color.
 //!
 //! This is a deliberate, line-for-line port of `@lokesh.dhakar/quantize`
 //! (MIT, after Nick Rabinowitz's quantize.js, itself after Leptonica),
@@ -6,8 +6,8 @@
 //! Quirks kept on purpose:
 //!   * the initial box bounds use an `else if`,
 //!     so the first pixel can fail to contribute to a box's upper bound (see `from_pixels`);
-//!   * when there are no more unique colours than requested,
-//!     the palette is simply those colours in first-seen order;
+//!   * when there are no more unique colors than requested,
+//!     the palette is simply those colors in first-seen order;
 //!   * palette order is the pop order of a stable-sorted priority queue.
 
 const SIGBITS: i32 = 5;
@@ -22,7 +22,7 @@ fn index(r: i32, g: i32, b: i32) -> usize {
 	((r << (2 * SIGBITS)) + (g << SIGBITS) + b) as usize
 }
 
-/// A box in the 5-bit-per-channel colour cube: r1, r2, g1, g2, b1, b2.
+/// A box in the 5-bit-per-channel color cube: r1, r2, g1, g2, b1, b2.
 #[derive(Clone, Copy)]
 struct VBox {
 	d: [i32; 6],
@@ -258,7 +258,7 @@ pub fn first_palette_color(pixels: &[[u8; 3]], max_colors: usize) -> Result<Opti
 	if pixels.is_empty() {
 		return Ok(None);
 	}
-	// Unique colours, first-seen order. Few enough => that *is* the palette.
+	// Unique colors, first-seen order. Few enough => that *is* the palette.
 	let mut unique: Vec<[u8; 3]> = Vec::new();
 	for p in pixels {
 		if !unique.contains(p) {

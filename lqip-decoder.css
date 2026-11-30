@@ -9,7 +9,7 @@
  * (loading="lazy", preload="none") or anything with class "force-lqip",
  * and is painted as the element's background,
  * so it disappears behind the loaded image.
- * Needs modern CSS: mod()/round(), relative colour syntax, oklab(), background-blend-mode.
+ * Needs modern CSS: mod()/round(), relative color syntax, oklab(), background-blend-mode.
  *
  * Source: the non-simplified stylesheet from
  *   https://leanrada.com/notes/css-only-lqip/

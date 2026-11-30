@@ -68,7 +68,7 @@ export function scss({ selector, body }) {
 	const quoted = `'${selector.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'`;
 	return `// sass.scss: GENERATED from lqip-decoder.css by scripts/build-css.mjs. Do not edit.
 //
-// Requires Dart Sass >= 1.69 (older versions reject relative colour syntax).
+// Requires Dart Sass >= 1.69 (older versions reject relative color syntax).
 //
 //   @use "lrlqip/decoder/sass" as lqip;
 //

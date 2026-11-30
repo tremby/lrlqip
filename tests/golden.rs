@@ -1,4 +1,4 @@
-//! Golden values from the original encoder (sharp + colour-thief pipeline),
+//! Golden values from the original encoder (sharp + color-thief pipeline),
 //! on synthetic images generated here (no fixtures needed).
 //! The generator must stay byte-identical to the one used to produce the expectations.
 
@@ -170,7 +170,7 @@ fn a_background_changes_nothing_for_an_opaque_image() {
 	}
 }
 
-/// The image as a PNG or Jpeg with this colour profile embedded.
+/// The image as a PNG or Jpeg with this color profile embedded.
 fn tagged(img: &RgbImage, format: ImageFormat, icc: &[u8]) -> Vec<u8> {
 	use image::ImageEncoder;
 	let mut out = Vec::new();
@@ -189,7 +189,7 @@ fn tagged(img: &RgbImage, format: ImageFormat, icc: &[u8]) -> Vec<u8> {
 }
 
 #[test]
-fn colour_profiles_are_converted_to_srgb() {
+fn color_profiles_are_converted_to_srgb() {
 	use moxcms::{ColorProfile, Layout, TransformOptions};
 	let img = rgb_image(3, 64, 48, 2);
 	let p3 = ColorProfile::new_display_p3();
