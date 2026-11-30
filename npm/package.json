@@ -1,6 +1,6 @@
 {
 	"name": "lrlqip",
-	"version": "0.1.1",
+	"version": "0.2.0",
 	"description": "Encoder and decoder stylesheets for Lean Rada's CSS-only LQIP scheme",
 	"keywords": [
 		"lqip",
