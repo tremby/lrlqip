@@ -7,7 +7,7 @@ It is run by hand, not in CI.
 
 ## Setting up
 
-From this directory, with Node, Cargo, Bash, and curl available:
+From this directory, with Node, Cargo, Bash, curl, and Git available:
 
 ```sh
 npm ci
@@ -16,14 +16,17 @@ npm run fetch
 
 The second command downloads the original into `upstream/`, at a pinned commit,
 and checks it against known checksums.
-It isn't kept in this repository.
-It is run as downloaded,
+It also downloads the images from his article about the scheme,
+into `upstream/site/`.
+None of this is kept in this repository.
+The original is run as downloaded,
 apart from an added export and stand-ins for two imports from the rest of the site
 (see `fetch.sh`).
 
 ## Comparing
 
 ```sh
+node compare.mjs --originals upstream/site    # the article's images
 node compare.mjs ~/photos
 node compare.mjs --originals ~/photos one-more.jpg
 ```

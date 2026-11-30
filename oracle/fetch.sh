@@ -2,6 +2,7 @@
 
 # Download the original encoder from Lean Rada's site into upstream/ (gitignored),
 # and make it importable on its own.
+# Also download the images from his article about the scheme, to compare on.
 #
 # Usage: oracle/fetch.sh
 
@@ -12,7 +13,8 @@ cd "$(dirname "$0")"
 # To move to a newer one, change this and the checksums,
 # and check that package.json still has the versions the author uses.
 commit=10ac3f8f657e54aac0970563cd33e488ec36d42f
-base=https://raw.githubusercontent.com/Kalabasa/leanrada.com/$commit/main/scripts/update
+repository=Kalabasa/leanrada.com
+base=https://raw.githubusercontent.com/$repository/$commit/main/scripts/update
 
 rm -rf upstream
 mkdir -p upstream/lqip upstream/lib/color upstream/rewrite
@@ -32,4 +34,13 @@ echo 'export const getDirs = () => ({});' >upstream/lib/script.mjs
 echo 'export const rewrite = () => {};' >upstream/rewrite/rewrite.mjs
 printf '\nexport { applyElementLQIP };\n' >>upstream/lqip/lqip.mjs
 
-echo "fetched the original encoder at $commit"
+# Only the article's images, in their place in the site's tree.
+# Git checks their contents against the commit.
+git init -q upstream/site
+git -C upstream/site remote add origin "https://github.com/$repository.git"
+article=/main/site/notes/css-only-lqip
+git -C upstream/site sparse-checkout set --no-cone "$article/**/*.jpg" "$article/**/*.png"
+git -C upstream/site fetch -q --depth 1 --filter=blob:none origin "$commit"
+git -C upstream/site checkout -q FETCH_HEAD
+
+echo "fetched the original encoder and the article's images at $commit"
