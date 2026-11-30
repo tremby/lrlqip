@@ -137,7 +137,7 @@ From `nix develop`:
 1. `scripts/set-version.sh minor` (or `major`, `patch`, or an exact version)
 2. Check the diff, and commit the version bump
 3. `scripts/release-check.sh` (optional; it is what CI runs)
-4. Tag it, then push the branch and the tag
+4. Tag it (annotated), then push the branch and the tag
 5. When the release workflow has finished, approve the staged NPM package
    (`npm stage list`, `npm stage approve`)
 
