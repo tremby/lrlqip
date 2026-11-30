@@ -8,6 +8,7 @@ bundled here as a binary, turns an image into one integer at build time.
 Put it in a `--lqip` custom property,
 and the decoder stylesheet renders a blurry placeholder until the image loads,
 with no Javascript in the browser.
+[Try it in your browser](https://tremby.github.io/lrlqip/).
 
 ```html
 <img src="photo.jpg" loading="lazy" style="--lqip:-92437" width="300" height="225">

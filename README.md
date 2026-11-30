@@ -4,6 +4,7 @@ Encoder for
 [Lean Rada's CSS-only LQIP scheme](https://leanrada.com/notes/css-only-lqip/).
 It turns each image into one integer,
 which [`lqip-decoder.css`](lqip-decoder.css) renders as a blurry placeholder.
+[Try it in your browser](https://tremby.github.io/lrlqip/).
 
 ```html
 <link rel="stylesheet" href="lqip-decoder.css">
@@ -135,6 +136,9 @@ The golden tests moving is the prompt.
 From `nix develop`, run `scripts/build-demo.sh`,
 then serve `web/` over HTTP, such as with
 `python3 -m http.server -d web --bind 127.0.0.1`.
+
+Each release deploys it to Github Pages;
+the Demo workflow can also be run by hand.
 
 ### Releasing
 

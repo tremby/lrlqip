@@ -1,0 +1,55 @@
+name: Demo
+
+# Builds the web demo and deploys it to Github Pages.
+# release.yml calls this once a release is published,
+# so that the version the page shows is the released one.
+# It can also be run by hand (Actions, Demo, Run workflow).
+#
+# The repository's settings need Pages' source to be Github Actions,
+# and the github-pages environment to allow deployment from v* tags.
+
+on:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: build the demo
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: cachix/install-nix-action@v32
+      # Shared with build.yml, which explains it.
+      - uses: nix-community/cache-nix-action@v7
+        with:
+          primary-key: nix-${{ runner.os }}-${{ hashFiles('**/*.nix', 'flake.lock', 'scripts/targets.txt') }}
+          restore-prefixes-first-match: nix-${{ runner.os }}-
+      - name: Build
+        run: nix develop -c scripts/build-demo.sh
+      - name: Collect the site
+        run: |
+          mkdir site
+          cp -r web/index.html web/examples web/pkg site/
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write # to deploy
+      id-token: write # to show the deployment comes from this workflow
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5

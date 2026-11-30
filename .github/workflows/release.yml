@@ -1,7 +1,8 @@
 name: Release
 
 # Pushing a tag like v0.2.0 checks everything, builds every platform, stages the npm package
-# (it goes public once a maintainer approves it on npmjs.com) and publishes the Github release.
+# (it goes public once a maintainer approves it on npmjs.com), publishes the Github release
+# and deploys the web demo (pages.yml).
 # Do that once the version has been bumped (scripts/set-version.sh), committed and pushed to main,
 # and scripts/release-check.sh passes locally.
 #
@@ -117,3 +118,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release edit "$GITHUB_REF_NAME" --draft=false
+
+  # Not for prereleases, which shouldn't replace the released demo.
+  demo:
+    needs: publish
+    if: ${{ !contains(github.ref_name, '-') }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml
