@@ -1,0 +1,15 @@
+{
+	"name": "lrlqip-oracle",
+	"private": true,
+	"description": "Compare lrlqip with the original encoder",
+	"type": "module",
+	"scripts": {
+		"fetch": "bash fetch.sh",
+		"compare": "node compare.mjs"
+	},
+	"dependencies": {
+		"@lokesh.dhakar/quantize": "1.4.0",
+		"ndarray-pixels": "4.1.0",
+		"sharp": "0.33.5"
+	}
+}

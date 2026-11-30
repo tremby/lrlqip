@@ -130,6 +130,9 @@ bump `ALGORITHM_VERSION` in `src/lib.rs`
 so that datafiles recompute their entries.
 The golden tests moving is the prompt.
 
+[`oracle/`](oracle/README.md) compares the encoder with the original
+on any images you give it.
+
 ### Web demo
 
 `web/` is a page which runs the encoder in the browser, built to Wasm.
