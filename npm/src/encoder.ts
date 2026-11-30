@@ -163,6 +163,8 @@ export interface EncodeManyOptions extends EncodeOptions {
 	 * The root of an absolute path doesn't count as a segment.
 	 */
 	strip?: number;
+	/** Add this to the start of every key, after `strip`, exactly as given. */
+	prefix?: string;
 	/** How many images to process at once; the default is the number of cores. */
 	jobs?: number;
 }
@@ -174,7 +176,8 @@ export interface EncodeManyOptions extends EncodeOptions {
  * which are searched recursively for Jpeg, PNG, WebP, Gif and Jpeg XL files
  * (skipping names that start with a dot).
  * The keys of the result are the paths with duplicate slashes and `.` segments removed
- * and `/` as the separator, less any `strip` leading segments.
+ * and `/` as the separator, less any `strip` leading segments,
+ * and with any `prefix` added.
  * Images with transparent pixels have no entry, unless `background` is given.
  *
  * Rejects, with no partial result, if any image can't be read or decoded,
@@ -182,7 +185,7 @@ export interface EncodeManyOptions extends EncodeOptions {
  */
 export async function encodeMany(
 	inputs: readonly string[],
-	{ strip, jobs, background }: EncodeManyOptions = {},
+	{ strip, prefix, jobs, background }: EncodeManyOptions = {},
 ): Promise<Record<string, number>> {
 	if (inputs.length === 0) return {};
 	const args = ["-q", "-f", "json", ...backgroundArguments(background)];
@@ -191,6 +194,7 @@ export async function encodeMany(
 			throw new RangeError("strip must be a non-negative integer");
 		args.push("--strip", String(strip));
 	}
+	if (prefix !== undefined) args.push(`--prefix=${prefix}`);
 	if (jobs !== undefined) {
 		if (!Number.isInteger(jobs) || jobs < 1)
 			throw new RangeError("jobs must be a positive integer");

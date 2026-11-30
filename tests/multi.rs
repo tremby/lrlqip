@@ -207,6 +207,22 @@ fn strip_removes_leading_segments_from_keys() {
 }
 
 #[test]
+fn prefix_is_added_to_keys_after_strip() {
+	let s = Site::new();
+	s.put("public/img/a.png", &png(1));
+	s.put("public/b.png", &png(2));
+	let o = s.run(&["--strip", "1", "--prefix", "/", "-f", "tsv", "public/img", "public/b.png"]);
+	assert_eq!(code(&o), 0, "{}", err(&o));
+	let text = out(&o);
+	let keys: Vec<_> = text.lines().map(|l| l.split('\t').next().unwrap()).collect();
+	assert_eq!(keys, ["/b.png", "/img/a.png"]);
+
+	// exactly as given: no separator is added
+	let o = s.run(&["--prefix", "x-", "-f", "tsv", "public/b.png"]);
+	assert!(out(&o).starts_with("x-public/b.png\t"), "{}", out(&o));
+}
+
+#[test]
 fn key_problems_abort_with_exit_1_and_no_datafile() {
 	let s = Site::new();
 	s.put("a.png", &png(1));
@@ -607,6 +623,28 @@ fn clean_with_an_empty_prefix_covers_the_whole_datafile() {
 	let o = s.run(&["--strip", "1", "--clean", "-d", "lqip.tsv", "img"]);
 	assert_eq!(code(&o), 0, "{}", err(&o));
 	assert_eq!(keys_in(&s, "lqip.tsv"), ["a.png"]);
+}
+
+#[test]
+fn clean_with_a_prefix_covers_only_keys_with_it() {
+	let s = Site::new();
+	s.put("public/img/a.png", &png(1));
+	let prefix = "https://cdn.example/";
+	seed_datafile(
+		&s,
+		&["https://cdn.example/img/old.png", "img/old.png", "https://other/img/x.png"],
+	);
+	let o = s.run(&["--strip", "1", "--prefix", prefix, "--clean", "-d", "lqip.tsv", "public/img"]);
+	assert_eq!(code(&o), 0, "{}", err(&o));
+	let expected = ["https://cdn.example/img/a.png", "https://other/img/x.png", "img/old.png"];
+	assert_eq!(keys_in(&s, "lqip.tsv"), expected);
+
+	// Strip consuming the directory leaves just the prefix as its scope.
+	s.put("img/b.png", &png(2));
+	seed_datafile(&s, &["/gone.png", "gone.png"]);
+	let o = s.run(&["--strip", "1", "--prefix", "/", "--clean", "-d", "lqip.tsv", "img"]);
+	assert_eq!(code(&o), 0, "{}", err(&o));
+	assert_eq!(keys_in(&s, "lqip.tsv"), ["/b.png", "gone.png"]);
 }
 
 #[test]

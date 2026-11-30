@@ -64,6 +64,7 @@ you may want one datafile per background colour.
 | `--datafile-format FORMAT` | `json`, `yaml`, or `tsv`, overriding the datafile's extension |
 | `-f`, `--format FORMAT` | Print results to stdout as `plain`, `tsv`, `json`, or `yaml` |
 | `--strip N` | Remove this many leading path segments from keys, such as to match URLs |
+| `--prefix STRING` | Add this to the start of every key, after `--strip` |
 | `--force` | Recompute every image, ignoring the datafile |
 | `--clean` | Remove datafile entries for images that have gone |
 | `-j`, `--jobs N` | Number of images to process at once (default: the number of cores) |

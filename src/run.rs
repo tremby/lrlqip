@@ -122,7 +122,7 @@ fn try_run(cli: &Cli) -> Result<ExitCode, String> {
 		}
 	};
 
-	let Resolved { items, dir_prefixes, warnings } = resolve(&cli.inputs, cli.strip)?;
+	let Resolved { items, dir_prefixes, warnings } = resolve(&cli.inputs, cli.strip, &cli.prefix)?;
 	if !cli.quiet {
 		for warning in &warnings {
 			eprintln!("lrlqip: warning: {warning}");
@@ -192,7 +192,10 @@ fn try_run(cli: &Cli) -> Result<ExitCode, String> {
 	let stale: Vec<String> = new
 		.keys()
 		.filter(|key| !found.contains(key.as_str()))
-		.filter(|key| dir_prefixes.iter().any(|prefix| keys::in_prefix(key, prefix)))
+		.filter(|key| {
+			key.strip_prefix(&cli.prefix)
+				.is_some_and(|key| dir_prefixes.iter().any(|prefix| keys::in_prefix(key, prefix)))
+		})
 		.cloned()
 		.collect();
 	if cli.clean {
@@ -247,7 +250,8 @@ fn try_run(cli: &Cli) -> Result<ExitCode, String> {
 
 /// Turn the inputs into images with keys: directories are scanned, keys are made,
 /// repeats are dropped and the result is sorted by key.
-fn resolve(inputs: &[PathBuf], strip: usize) -> Result<Resolved, String> {
+/// The directory prefixes don't include `prefix`.
+fn resolve(inputs: &[PathBuf], strip: usize, prefix: &str) -> Result<Resolved, String> {
 	let key_error = |path: &Path, e: keys::KeyError| format!("{}: {e}", path.display());
 	let mut items = Vec::new();
 	let mut dir_prefixes = Vec::new();
@@ -262,11 +266,11 @@ fn resolve(inputs: &[PathBuf], strip: usize) -> Result<Resolved, String> {
 			for path in scanned.files {
 				let segments = keys::path_segments(&path).map_err(|e| key_error(&path, e))?;
 				let key = keys::file_key(&segments, strip).map_err(|e| key_error(&path, e))?;
-				items.push(Item { path, key });
+				items.push(Item { path, key: format!("{prefix}{key}") });
 			}
 		} else {
 			let key = keys::file_key(&segments, strip).map_err(|e| key_error(input, e))?;
-			items.push(Item { path: input.clone(), key });
+			items.push(Item { path: input.clone(), key: format!("{prefix}{key}") });
 		}
 	}
 

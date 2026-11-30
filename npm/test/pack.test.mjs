@@ -385,13 +385,19 @@ describe("packed and installed", { skip: !haveBinary && `no vendor/${hostKey} bi
 			assert.deepEqual(got, { "imgs/a.png": a(), "imgs/sub/b.png": b() });
 		});
 
-		test("encodeMany takes strip and jobs, files as well as directories, and a dash-named file", () => {
+		test("encodeMany takes strip, prefix, and jobs, files as well as directories, and a dash-named file", () => {
 			const got = api(`console.log(JSON.stringify([
 				await encoder.encodeMany(["imgs"], { strip: 1, jobs: 2 }),
+				await encoder.encodeMany(["imgs/a.png"], { strip: 1, prefix: "-/" }),
 				await encoder.encodeMany(["-x.png", "imgs/a.png"]),
 				await encoder.encodeMany([]),
 			]));`);
-			assert.deepEqual(got, [{ "a.png": a(), "sub/b.png": b() }, { "-x.png": a(), "imgs/a.png": a() }, {}]);
+			assert.deepEqual(got, [
+				{ "a.png": a(), "sub/b.png": b() },
+				{ "-/a.png": a() },
+				{ "-x.png": a(), "imgs/a.png": a() },
+				{},
+			]);
 		});
 
 		test("encodeMany includes transparent images given a background", () => {
@@ -423,7 +429,7 @@ describe("packed and installed", { skip: !haveBinary && `no vendor/${hostKey} bi
 
 				const one: Promise<number | null> = encode("a.png");
 				const bytes: Promise<number | null> = encode(new Uint8Array(0));
-				const many: Promise<Record<string, number>> = encodeMany(["img"], { strip: 1, jobs: 2, background: "#fff" });
+				const many: Promise<Record<string, number>> = encodeMany(["img"], { strip: 1, prefix: "/", jobs: 2, background: "#fff" });
 				const flat: Promise<number | null> = encode("a.png", { background: "#fff" });
 				const path: string = binaryPath();
 				const sel: string = selector;

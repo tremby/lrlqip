@@ -45,10 +45,10 @@ the datafile is removed.
 A datafile maps each key to { lqip, hash, version }, plus background for an
 image that was composited onto one. An entry is reused if the SHA-256 of the
 image, the encoder's algorithm version and any background are unchanged. Keys
-are paths with --strip leading segments removed and forward slashes. Entries for
-images that were not part of the run are left alone, even with --clean, which
-only removes entries beneath the directories given as inputs whose images are no
-longer there.
+are paths with --strip leading segments removed and forward slashes, with
+--prefix added to the start. Entries for images that were not part of the run
+are left alone, even with --clean, which only removes entries beneath the
+directories given as inputs whose images are no longer there.
 
 Progress and problems go to stderr, never stdout. Failures are always shown.
 
@@ -80,6 +80,11 @@ pub struct Cli {
 	/// Remove this many leading path segments from keys
 	#[arg(long, value_name = "N", default_value_t = 0)]
 	pub strip: usize,
+
+	/// Add this to the start of every key, after --strip, exactly as given
+	/// (so include any trailing slash)
+	#[arg(long, value_name = "STRING", default_value = "", hide_default_value = true)]
+	pub prefix: String,
 
 	/// Recompute every image, ignoring what the datafile has
 	#[arg(long)]

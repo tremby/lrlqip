@@ -43,7 +43,7 @@ import { encode, encodeMany } from "lrlqip/encoder";
 // The integer, or null if the image has transparent pixels
 const lqip = await encode("public/img/photo.jpg");
 
-// Integers by key; takes the strip, jobs, and background options
+// Integers by key; takes the strip, prefix, jobs, and background options
 const lqips = await encodeMany(["public/img"], { strip: 1 });
 // { "img/photo.jpg": -92437, "img/other.png": 1234, … }
 ```
