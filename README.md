@@ -37,7 +37,7 @@ or keeps them in a datafile, or both.
 
 ```sh
 lrlqip -f json a.jpg b.png      # { "a.jpg": -92437, "b.png": 1234 }
-lrlqip --strip 1 -d lqip.json public/img
+lrlqip -d lqip.json --strip 1 public/img
 ```
 
 The datafile is Json, Yaml, or TSV, chosen by extension.
@@ -69,7 +69,7 @@ you may want one datafile per background colour.
 | `-j`, `--jobs N` | Number of images to process at once (default: the number of cores) |
 | `-v`, `--verbose` | Name every image and what happened to it |
 | `-q`, `--quiet` | Print only failures |
-| `-h`, `--help` | Print help (`-h` for a summary) |
+| `-h`, `--help` | Print help |
 | `-V`, `--version` | Print the version |
 
 ## Installing

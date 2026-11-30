@@ -23,7 +23,7 @@ it prints results by path (`--format`) or keeps them in a datafile (`-d`),
 which lets later runs skip unchanged images:
 
 ```sh
-npx lrlqip --strip 1 -d lqip.json public/img
+npx lrlqip -d lqip.json --strip 1 public/img
 ```
 
 See [the options](https://github.com/tremby/lrlqip#options)
@@ -116,7 +116,7 @@ import { selector, declarations } from "lrlqip/decoder";
 | `lrlqip/encoder` | `encode`, `encodeMany`, and `binaryPath` (Node only) |
 | `lrlqip/decoder` | `selector` and `declarations` as data |
 | `lrlqip/decoder/decoder.css` | the plain stylesheet |
-| `lrlqip/decoder/sass` | Sass mixins |
+| `lrlqip/decoder/sass` (or `…/sass.scss`) | Sass mixins |
 | `lrlqip/decoder/tailwind` | the Tailwind 4 plugin |
 
 There is no root export, so using one half never loads the other.
