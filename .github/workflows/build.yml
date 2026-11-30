@@ -3,6 +3,7 @@ name: Build
 # Builds the binaries for every platform,
 # checks everything (scripts/release-check.sh, in the same nix shell as local development),
 # then runs each binary on its own platform.
+# Alongside that, runs the Rust tests natively on each of those platforms.
 # This is called by ci.yml and release.yml.
 # It publishes nothing.
 #
@@ -23,6 +24,24 @@ permissions:
   contents: read
 
 jobs:
+  test:
+    name: test (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os:
+          - ubuntu-latest
+          - ubuntu-24.04-arm
+          - macos-15-intel
+          - macos-latest
+          - windows-latest
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: rustup update stable
+      - uses: Swatinem/rust-cache@v2
+      - run: cargo test --locked --no-fail-fast
+
   build:
     name: build and check
     runs-on: ubuntu-latest
