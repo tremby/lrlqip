@@ -9,8 +9,9 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs, promisify } from "node:util";
 
-const usage = `usage: node compare.mjs [--originals] [--lrlqip PATH] IMAGE_OR_DIRECTORY...
+const usage = `usage: node compare.mjs [--originals] [--html PATH] [--lrlqip PATH] IMAGE_OR_DIRECTORY...
   --originals    also compare using the original files, not only lossless copies
+  --html PATH    also write a page showing any mismatched placeholders
   --lrlqip PATH  the binary to test (default: build this repository's, and use that)`;
 
 // What lrlqip looks for in directories, less Jpeg XL, which sharp can't read
@@ -30,6 +31,7 @@ function parseCommandLine() {
 			allowPositionals: true,
 			options: {
 				originals: { type: "boolean", default: false },
+				html: { type: "string" },
 				lrlqip: { type: "string" },
 				help: { type: "boolean", short: "h", default: false },
 			},
@@ -51,6 +53,7 @@ if (!existsSync(new URL("upstream/lqip/lqip.mjs", import.meta.url))) {
 
 const { default: sharp } = await import("sharp");
 const { applyElementLQIP } = await import("./upstream/lqip/lqip.mjs");
+const { thumbnail, writeReport } = await import("./report.mjs");
 
 // The original logs its working for every image.
 console.log = () => {};
@@ -158,6 +161,7 @@ function tally(group, matched) {
 
 let failed = false;
 let errors = 0;
+const mismatches = [];
 try {
 	for (const [index, file] of files.entries()) {
 		try {
@@ -194,6 +198,10 @@ try {
 				print(`mismatch (${subject}): ${file}${notes.length ? ` [${notes.join("; ")}]` : ""}`);
 				print(`  lrlqip:   ${fields(actual)}`);
 				print(`  original: ${fields(expected)}`);
+				if (options.html !== undefined) {
+					const picture = await thumbnail(subjectFile);
+					mismatches.push({ file, subject, notes, actual, expected, picture });
+				}
 			}
 		} catch (error) {
 			errors += 1;
@@ -204,9 +212,19 @@ try {
 	await rm(temporary, { recursive: true, force: true });
 }
 
-for (const [group, { matched, total }] of [...groups].sort()) {
-	print(`${group}: ${matched}/${total} match`);
-}
-if (skipped > 0) print(`skipped, being Jpeg XL: ${skipped}`);
-if (errors > 0) print(`errors: ${errors}`);
+const summary = [...groups]
+	.sort()
+	.map(([group, { matched, total }]) => `${group}: ${matched}/${total} match`);
+if (skipped > 0) summary.push(`skipped, being Jpeg XL: ${skipped}`);
+if (errors > 0) summary.push(`errors: ${errors}`);
+for (const line of summary) print(line);
 process.exitCode = errors > 0 ? 2 : failed ? 1 : 0;
+
+if (options.html !== undefined) {
+	try {
+		await writeReport(options.html, mismatches, summary);
+		print(`wrote ${options.html}`);
+	} catch (error) {
+		die(error.message);
+	}
+}

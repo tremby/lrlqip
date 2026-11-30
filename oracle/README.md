@@ -48,6 +48,11 @@ Some mismatches are expected there, for the reasons under
 "Fidelity to the original encoder" in [the main readme](../README.md#fidelity-to-the-original-encoder).
 Images with colour profiles are counted separately.
 
+`--html report.html` also writes a page showing each mismatch:
+the image, then the placeholders for `lrlqip`'s value and for the original's,
+both drawn by this repository's `lqip-decoder.css`.
+The file is self-contained, with small copies of the images in it.
+
 The exit status is 0 if every lossless copy which is expected to match did,
 1 if any didn't,
 and 2 if any image couldn't be compared, or on other errors.
