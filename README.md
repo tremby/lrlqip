@@ -113,8 +113,8 @@ Known differences:
 - The original re-encodes Jpegs at quality 80
   before choosing the dominant colour; this encoder does not.
 - Exif orientation is applied (the original ignores it).
-- Embedded colour profiles are converted to sRGB
-  (not checked against the original).
+- Embedded colour profiles are converted to sRGB, as sharp does,
+  but with a different library, so a value can occasionally differ.
 - Images smaller than 3×2 pixels use nearest-pixel upscaling,
   not libvips's bicubic.
 
